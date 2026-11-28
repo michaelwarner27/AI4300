@@ -72,6 +72,7 @@ class DiagramMetadata:
     heading_path: list[str] = field(default_factory=list)  # e.g. ["MAINTENANCE", "A. Air Filter"]
     label: str = ""  # Figure label next to the figure, e.g. "FIG. 12 Thermostat Wiring"
     context: str = ""  # Text between the previous heading and the figure (capped)
+    ocr_text: str = ""  # Text OCR'd from the crop (pixels only), cleaned; filled in by parse_documents
 
 
 @dataclass

@@ -61,6 +61,7 @@ PARSER_VERSIONS = {
 NO_TABLES_PARSER_VERSION = "no-tables-v1"
 MEDIA_PARSER_VERSION = "media-v1"  # standalone images and videos (no PDF parsing)
 OCR_PARSER_VERSION = "ocr-v1"  # scanned-page OCR path (appended with the engine when ENABLE_OCR)
+FIGURE_OCR_PARSER_VERSION = "figocr-v1"  # figure-crop OCR (appended when ENABLE_FIGURE_OCR)
 
 
 def parser_version(config: Any, table_extractor: str | None = None, filename: str | None = None) -> str:
@@ -85,6 +86,8 @@ def parser_version(config: Any, table_extractor: str | None = None, filename: st
         version += f"+{OCR_PARSER_VERSION}-{getattr(config, 'ocr_engine', 'rapidocr')}"
         if getattr(config, "ocr_on_textrepair_failure", False):
             version += "-textrepair"
+    if getattr(config, "enable_figure_ocr", False):
+        version += f"+{FIGURE_OCR_PARSER_VERSION}-{getattr(config, 'ocr_engine', 'rapidocr')}"
     return version
 
 
@@ -548,6 +551,8 @@ class TextChunker:
             lines.append("Label: " + diagram.label.strip())
         if diagram.caption.strip():
             lines.append("Text in figure: " + diagram.caption.strip())
+        if diagram.ocr_text.strip():
+            lines.append("Text in figure (OCR): " + diagram.ocr_text.strip())
         if diagram.context.strip():
             lines.append("Context: " + diagram.context.strip())
         return "\n".join(lines)
@@ -584,6 +589,7 @@ class TextChunker:
                     diagram_kind=diagram.kind,
                     file_hash=document.metadata.file_hash,
                     ingested_at=document.metadata.processing_timestamp,
+                    text_source="pdf+ocr" if diagram.ocr_text.strip() else "pdf",
                 ),
             ))
 

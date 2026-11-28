@@ -20,6 +20,7 @@ from src.ingestion.tools import (
     DocumentHasher, DiagramExtractor, TableExtractor, DoclingConverter, DoclingTableExtractor,
     media_kind, folder_path, parser_version,
 )
+from src.ingestion.figure_ocr import FigureOCR, FigureOcrStats
 from src.ingestion.ocr import detect_ocr_pages, merge_sections, sections_from_docling
 from src.utils.logging import get_logger
 
@@ -236,6 +237,16 @@ def parse_documents(state: IngestionState) -> dict[str, Any]:
     docling_dropped = 0
     ocr_documents = 0
     ocr_pages_total = 0
+    figure_ocr: FigureOCR | None = None
+    figure_totals = FigureOcrStats()
+    if state.config and state.config.enable_figure_ocr:
+        figure_ocr = FigureOCR(
+            cache_dir=Path(state.config.docling_cache_dir) / "figure_ocr",
+            engine_name=state.config.ocr_engine,
+            min_side=state.config.figure_ocr_min_side,
+            min_area=state.config.figure_ocr_min_area,
+            min_confidence=state.config.figure_ocr_min_confidence,
+        )
 
     try:
         diagram_extractor = DiagramExtractor()
@@ -331,7 +342,15 @@ def parse_documents(state: IngestionState) -> dict[str, Any]:
                 except Exception as e:
                     logger.debug(f"Diagram extraction failed for {doc.metadata.filename}: {e}")
                     doc.diagrams = []
-            
+
+            # OCR the figure crops (text that exists only as pixels). Crops on
+            # pages that already got page OCR would only repeat that text.
+            if figure_ocr is not None and doc.diagrams:
+                stats = figure_ocr.process(doc.diagrams, skip_pages=ocr_pages)
+                figure_totals.add(stats)
+                if stats.seen:
+                    logger.info(f"Figure OCR {doc.metadata.filename}: {stats.summary()}")
+
             # Update metadata counts
             doc.metadata.table_count = len(doc.tables)
             doc.metadata.diagram_count = len(doc.diagrams)
@@ -354,6 +373,8 @@ def parse_documents(state: IngestionState) -> dict[str, Any]:
             f"Docling tables: {docling_tables} found, {docling_dropped} dropped by the junk filter; "
             f"{docling_extractor.skipped_no_candidates} documents without table candidates skipped"
         )
+    if figure_totals.seen:
+        logger.info(f"Figure OCR total: {figure_totals.summary()}")
     if converter is not None and (converter.conversions or converter.cache_hits):
         logger.info(
             f"Docling: {converter.conversions} conversions ({converter.seconds:.0f}s), "

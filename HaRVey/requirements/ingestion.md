@@ -66,7 +66,7 @@ PDF, image and video files
 
 **Outputs**: List of Document objects with file metadata
 
-**Change detection**: a document is skipped only when Chroma already holds it with the same file hash **and** the same `parser_version`. The parser version comes from `parser_version()` in `src/ingestion/tools.py`: `docling-tables-v2` (with `-fast` in fast mode), `pdfplumber-tables-v2`, or `no-tables-v1` when table extraction is off. With `ENABLE_OCR`, `+ocr-v1-{engine}` is appended (and `-textrepair` with `OCR_ON_TEXTREPAIR_FAILURE`), e.g. `docling-tables-v2+ocr-v1-rapidocr`. Images and videos use `media-v1`. Switching `TABLE_EXTRACTOR` or the Docling mode, or bumping a version constant after a parser change, re-ingests the affected documents on the next run without `ENABLE_CHANGE_DETECTION=false`. Chunks stored before `parser_version` existed have none, so the first run after this change re-ingests every document.
+**Change detection**: a document is skipped only when Chroma already holds it with the same file hash **and** the same `parser_version`. The parser version comes from `parser_version()` in `src/ingestion/tools.py`: `docling-tables-v2` (with `-fast` in fast mode), `pdfplumber-tables-v2`, or `no-tables-v1` when table extraction is off. With `ENABLE_OCR`, `+ocr-v1-{engine}` is appended (and `-textrepair` with `OCR_ON_TEXTREPAIR_FAILURE`), With `ENABLE_FIGURE_OCR`, `+figocr-v1-{engine}` is appended. The default is `docling-tables-v2+ocr-v1-rapidocr+figocr-v1-rapidocr`. Images and videos use `media-v1`. Switching `TABLE_EXTRACTOR` or the Docling mode, or bumping a version constant after a parser change, re-ingests the affected documents on the next run without `ENABLE_CHANGE_DETECTION=false`. Chunks stored before `parser_version` existed have none, so the first run after this change re-ingests every document.
 
 **Responsibilities**:
 - Scan `./documents/` and its subfolders for every file type the pipeline reads: `.pdf`, `.jpg`, `.jpeg`, `.png` and `.mp4`, in any letter case. Other files are ignored, including `.wmv` (most browsers can't play it)
@@ -147,6 +147,17 @@ PDF, image and video files
 - **Failures:** an OCR failure is logged and added to `state.errors`. The document continues without OCR text
 - **Optional, `OCR_ON_TEXTREPAIR_FAILURE=false`:** also flag pages whose text, after `TextRepair`, is long enough but still `looks_garbled()`. Those pages are OCR'd in full (`force_full_page_ocr=True`, a separate cached conversion), and their layout text is replaced by the OCR text. In the current corpus this would affect 4 single pages
 - **Fixture:** `tests/fixtures/scanned_manual.pdf` is a 2-page synthetic manual (headings, body, a ruled table, running header and footer) rasterized to images, with no text layer. `python tests/fixtures/make_scanned_fixture.py` rebuilds it
+
+**Figure OCR** (`src/ingestion/figure_ocr.py`, `ENABLE_FIGURE_OCR=true`): text that exists only as pixels, such as callouts on raster diagram pieces, logos and labels on photos (e.g. Dexter's "AXLE LABEL", "MADE IN AMERICA", "Arm Length"). After `DiagramExtractor` writes the crops, `FigureOCR.process` OCRs each PDF figure (`kind` `raster` or `vector_figure`; standalone images are left alone):
+- **Filters, cheap first:**
+  - Skip crops on pages that already got page OCR (Phase 2); OCR there would only repeat the page text.
+  - **Size:** skip crops with a side under `FIGURE_OCR_MIN_SIDE` (24 px) or an area under `FIGURE_OCR_MIN_AREA` (4000 px²). These defaults let the small Dexter p7 label pieces (about 236×55) through.
+  - **Duplicates:** identical crop bytes (SHA-256) are OCR'd once per document and the result is reused (logos and template art repeat).
+- **OCR:** the `OCR_ENGINE` is called directly on the image (RapidOCR `RapidOCR()(image)`; EasyOCR and Tesseract adapters exist), not through a Docling page conversion. Crops whose shorter side is under 300 px are upscaled 2× first
+- **Cache:** raw OCR lines are stored in `{DOCLING_CACHE_DIR}/figure_ocr/{image_hash}_{engine}_figocr-v1.json`, shared across documents, so repeated logos and re-ingestion cost nothing
+- **Cleaning** (`clean_ocr_text`): drop lines below `FIGURE_OCR_MIN_CONFIDENCE` (0.5); tokens shorter than 2 characters unless digits; tokens with no letters or digits; tokens with CJK characters (the default RapidOCR model reads some shapes as Chinese characters); tokens already in the figure's `caption` (case-insensitive), so text-layer labels aren't repeated
+- **Output:** `DiagramMetadata.ocr_text`. `diagram_chunk_text` adds a `Text in figure (OCR): …` line after the `Text in figure:` line, only when there is OCR text, and such chunks store `text_source="pdf+ocr"`
+- **Logging:** per document and in total: crops seen, skipped on page-OCR pages, skipped as small, skipped as duplicate, OCR'd (seconds), cache hits, crops with text, failures. An OCR failure on one crop logs a warning and leaves its `ocr_text` empty
 
 **Diagram Extraction**:
 - Embedded raster images are extracted with PyMuPDF as `{stem}_p{page}_img{N}.{ext}`, together with their position on the page. Images under 50px on either side are dropped
@@ -243,9 +254,9 @@ Neither type is OCR'd, transcribed or described by a vision model. Only the fold
 **Chunk Types** (`chunk_sequence` runs continuously across all three, so chunk IDs stay unique):
 - `text` - Section text, split to fit `CHUNK_SIZE`. Content is the `Section:` line followed by the text. Each video is one `text` chunk whose text starts with `Video:`
 - `table` - One chunk per meaningful table, split when large (see Table splitting below). Content is `Table from {file}, page N:`, the `Section:` line, then the markdown table. A strict filter drops junk tables (drawn boxes, empty grids, labels): a table needs at least 2 rows, 2 columns, 6 cells with text, and 60% of cells filled
-- `diagram_reference` - One per diagram, captioned or not. Content lists the page, `Section:`, `Label:` (a nearby `FIG. N` line), `Text in figure:` (caption) and `Context:`, skipping empty parts. Metadata holds `diagram_path` and `diagram_kind` (`raster`, `vector_figure`, or `image_file` for a standalone image). A standalone image is the document's only chunk, and its first line is `Image: {filename}` instead of the page line
+- `diagram_reference` - One per diagram, captioned or not. Content lists the page, `Section:`, `Label:` (a nearby `FIG. N` line), `Text in figure:` (caption), `Text in figure (OCR):` (figure OCR) and `Context:`, skipping empty parts. Metadata holds `diagram_path` and `diagram_kind` (`raster`, `vector_figure`, or `image_file` for a standalone image). A standalone image is the document's only chunk, and its first line is `Image: {filename}` instead of the page line
 
-Pages in all chunk metadata are 1-indexed. Each chunk also stores `file_hash`, `ingested_at`, `total_chunks` (used by `store_vectors` as a completeness check), `part_numbers`, `parser_version` and `text_source` (`pdf`, or `ocr` for scanned pages).
+Pages in all chunk metadata are 1-indexed. Each chunk also stores `file_hash`, `ingested_at`, `total_chunks` (used by `store_vectors` as a completeness check), `part_numbers`, `parser_version` and `text_source` (`pdf`, `ocr` for scanned pages, or `pdf+ocr` for diagram chunks with figure OCR text).
 
 **Table splitting** (`TextChunker.chunk_tables` / `split_table`, both extractors):
 - A table whose full chunk, prefix lines included, fits in `TABLE_CHUNK_SIZE` (default 2500; `0` means `CHUNK_SIZE`) stays one chunk, in the format above
@@ -461,6 +472,12 @@ OCR_ENGINE=rapidocr                       # rapidocr (bundled models), easyocr o
 OCR_MIN_TEXT_CHARS=20                     # Fewer text-layer characters than this + images = scanned
 OCR_ON_TEXTREPAIR_FAILURE=false           # Also full-page OCR pages whose text stays garbled
 
+# Figure OCR (text inside figure crops)
+ENABLE_FIGURE_OCR=true                    # OCR PDF figure crops; adds "Text in figure (OCR):" lines
+FIGURE_OCR_MIN_SIDE=24                    # Skip crops with a side under this (px)
+FIGURE_OCR_MIN_AREA=4000                  # Skip crops under this area (px²)
+FIGURE_OCR_MIN_CONFIDENCE=0.5             # Drop OCR lines below this confidence
+
 # Change Detection (skips documents with the same file hash AND parser_version)
 ENABLE_CHANGE_DETECTION=true              # Skip unchanged documents
 CHANGE_DETECTION_LOG_LEVEL=critical       # Log level for warnings
@@ -593,6 +610,7 @@ def validate_chunks(state: IngestionState) -> dict[str, Any]:
 | `src/data_models.py` | Data structures (Document, TextChunk, IngestionState, TableData, DiagramMetadata) |
 | `src/ingestion/nodes.py` | 9 node function implementations (6 pipeline + 3 document management) |
 | `src/ingestion/tools.py` | Tool classes (PDFLoader, PDFParser, DocumentHasher, TableExtractor, DoclingConverter, DoclingTableExtractor, DiagramExtractor, TextChunker, EmbeddingService, ChromaVectorStore), plus `media_kind` / `folder_path` / `parser_version` / `markdown_table` and the `IMAGE_EXTS` / `VIDEO_EXTS` file types |
+| `src/ingestion/figure_ocr.py` | Figure-crop OCR: filters, engine adapters, cache, `clean_ocr_text` |
 | `src/ingestion/ocr.py` | OCR path for scanned pages: `detect_ocr_pages`, `sections_from_docling`, `merge_sections` |
 | `tests/fixtures/scanned_manual.pdf` | Scanned-only test PDF (built by `tests/fixtures/make_scanned_fixture.py`) |
 | `.docling_cache/` | Cached Docling conversions (`{file_hash}_{settings}.json`); safe to delete, rebuilt on the next ingest (git-ignored) |

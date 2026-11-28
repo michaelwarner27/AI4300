@@ -683,6 +683,99 @@ def test_ocr(ws: Workspace, pdf: Path) -> None:
           _drop_pages(long_digital, {5}) is long_digital)
 
 
+def test_figure_ocr(ws: Workspace) -> None:
+    section("3e. Figure OCR (text inside figure crops; fake OCR engine)")
+    from PIL import Image
+    from src.ingestion.figure_ocr import FigureOCR, clean_ocr_text
+
+    class FakeEngine:
+        name = "fake"
+
+        def __init__(self, lines: dict[tuple[int, int], list[tuple[str, float]]]) -> None:
+            self.lines, self.calls = lines, []
+
+        def read(self, image):
+            self.calls.append(image.size)
+            for (w, h), lines in self.lines.items():  # keyed by the crop's original size
+                if image.size in ((w, h), (w * 2, h * 2)):
+                    return lines
+            if image.size[0] == 999 * 2 or image.size[0] == 999:
+                raise RuntimeError("engine crashed")
+            return []
+
+    crops = ws.root / "figure_ocr_crops"
+    crops.mkdir(exist_ok=True)
+
+    def crop(name: str, size: tuple[int, int], shade: int) -> str:
+        path = crops / name
+        Image.new("RGB", size, (shade, shade, shade)).save(path)
+        return str(path)
+
+    label = crop("label.png", (236, 55), 10)       # small p7-style label piece: must pass the filters
+    label_copy = crop("label_copy.png", (236, 55), 10)  # same bytes, different file
+    big = crop("big.png", (635, 255), 20)
+    tiny = crop("tiny.png", (20, 300), 30)          # side below 24 px
+    small_area = crop("small_area.png", (60, 60), 40)  # 3600 px² < 4000
+    broken = crop("broken.png", (999, 80), 50)
+    engine = FakeEngine({
+        (236, 55): [("AXLE LABEL", 0.99)],
+        (635, 255): [("SPRING CENTER", 1.0), ("OVERHANG", 0.98), ("noise", 0.3), ("口 x", 0.9), ("- 5 ..", 0.9)],
+    })
+    diagrams = [
+        DiagramMetadata(page=6, position_index=0, image_path=label, kind="raster"),
+        DiagramMetadata(page=7, position_index=0, image_path=label_copy, kind="raster"),
+        DiagramMetadata(page=6, position_index=1, image_path=big, kind="vector_figure", caption="OVERHANG Spring"),
+        DiagramMetadata(page=6, position_index=2, image_path=tiny, kind="raster"),
+        DiagramMetadata(page=6, position_index=3, image_path=small_area, kind="raster"),
+        DiagramMetadata(page=6, position_index=4, image_path=broken, kind="raster"),
+        DiagramMetadata(page=9, position_index=0, image_path=big, kind="raster"),  # on a page-OCR page
+        DiagramMetadata(page=0, position_index=0, image_path=big, kind="image_file"),  # standalone image
+    ]
+    cache = ws.root / "figure_ocr_cache"
+    ocr = FigureOCR(cache_dir=cache, engine=engine)
+    stats = ocr.process(diagrams, skip_pages={9})
+    check("the small p7-style label (236x55) passes the size filters and is read",
+          diagrams[0].ocr_text == "AXLE LABEL", diagrams[0].ocr_text)
+    check("crops below the minimum side or area are skipped",
+          stats.skipped_small == 2 and diagrams[3].ocr_text == "" and diagrams[4].ocr_text == "")
+    check("identical crop bytes are OCR'd once per document, and the result reused",
+          stats.skipped_duplicate == 1 and diagrams[1].ocr_text == "AXLE LABEL")
+    check("cleaning drops low-confidence lines, CJK misreads, 1-char and punctuation tokens, caption words",
+          diagrams[2].ocr_text == "CENTER 5", diagrams[2].ocr_text)
+    check("small crops are upscaled 2x before OCR", (236 * 2, 55 * 2) in engine.calls, str(engine.calls))
+    check("an OCR failure leaves ocr_text empty and does not stop the document",
+          stats.failed == 1 and diagrams[5].ocr_text == "")
+    check("crops on pages that already got page OCR are skipped", stats.skipped_page_ocr == 1
+          and diagrams[6].ocr_text == "")
+    check("standalone image files are not OCR'd", diagrams[7].ocr_text == "" and stats.seen == 7)
+    check("stats count crops, OCR calls and crops with text",
+          (stats.seen, stats.ocred, stats.with_text, stats.cache_hits) == (7, 2, 3, 0), stats.summary())
+
+    again = FigureOCR(cache_dir=cache, engine=FakeEngine({}))
+    fresh = [DiagramMetadata(page=1, position_index=0, image_path=label, kind="raster")]
+    stats2 = again.process(fresh)
+    check("results are cached by image hash: a second run needs no OCR",
+          stats2.cache_hits == 1 and stats2.ocred == 0 and fresh[0].ocr_text == "AXLE LABEL")
+
+    check("clean_ocr_text keeps digit tokens of any length", clean_ocr_text([("A 5 B7", 0.9)]) == "5 B7")
+    check("clean_ocr_text compares caption words case-insensitively",
+          clean_ocr_text([("Made in America", 0.9)], caption="MADE IN") == "America")
+
+    # Chunk text: the OCR line comes after the caption line, only when there is OCR text
+    with_ocr = DiagramMetadata(page=6, position_index=0, image_path=big, kind="vector_figure",
+                               caption="HUB FACE", ocr_text="AXLE LABEL", heading_path=["AXLES"])
+    text = TextChunker.diagram_chunk_text(with_ocr, "Catalog.pdf")
+    check("diagram chunk gets a 'Text in figure (OCR):' line after the caption line",
+          text.split("\n")[2:4] == ["Text in figure: HUB FACE", "Text in figure (OCR): AXLE LABEL"], text)
+    without = DiagramMetadata(page=6, position_index=0, image_path=big, kind="vector_figure", caption="HUB FACE")
+    check("no OCR line when there is no OCR text", "(OCR)" not in TextChunker.diagram_chunk_text(without, "C.pdf"))
+    doc = ParsedDocument(content="", metadata=DocumentMetadata(filename="Catalog.pdf", total_pages=7,
+                         processing_timestamp="t"), pages=[], diagrams=[with_ocr, without])
+    chunks = TextChunker(1000, 100).chunk_diagrams(doc, start_sequence=0)
+    check("diagram chunks with OCR text record text_source='pdf+ocr', others 'pdf'",
+          [c.metadata.text_source for c in chunks] == ["pdf+ocr", "pdf"])
+
+
 def test_diagrams(ws: Workspace, pdf: Path) -> list[DiagramMetadata]:
     section("4. Diagram extraction")
     extractor = DiagramExtractor(ws.diagrams)
@@ -1197,11 +1290,11 @@ def test_storage_and_change_detection(ws: Workspace, pdf: Path) -> None:
 def test_parser_version(ws: Workspace) -> None:
     section("7b. parser_version (parser changes trigger re-ingestion)")
     check("parser_version depends on the table extractor and mode",
-          parser_version(ws.config) == tools.PARSER_VERSIONS["docling"] + "+ocr-v1-rapidocr"
+          parser_version(ws.config) == tools.PARSER_VERSIONS["docling"] + "+ocr-v1-rapidocr+figocr-v1-rapidocr"
           and parser_version(ws.config, table_extractor="pdfplumber")
-          == tools.PARSER_VERSIONS["pdfplumber"] + "+ocr-v1-rapidocr"
+          == tools.PARSER_VERSIONS["pdfplumber"] + "+ocr-v1-rapidocr+figocr-v1-rapidocr"
           and parser_version(IngestionConfig(**{**ws.config.__dict__, "table_structure_mode": "fast",
-                                                "enable_ocr": False}))
+                                                "enable_ocr": False, "enable_figure_ocr": False}))
           == tools.PARSER_VERSIONS["docling"] + "-fast"
           and parser_version(ws.config, filename="photo.JPG") == "media-v1")
 
@@ -1551,6 +1644,7 @@ def main() -> int:
         test_docling_tables(ws, pdf)
         test_table_splitting()
         test_ocr(ws, pdf)
+        test_figure_ocr(ws)
         test_diagrams(ws, pdf)
         test_chunking(ws, pdf)
         test_layout(ws)

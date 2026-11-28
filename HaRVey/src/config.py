@@ -48,6 +48,12 @@ class IngestionConfig:
     ocr_min_text_chars: int = 20  # a page with images and fewer non-whitespace text-layer chars is scanned
     ocr_on_textrepair_failure: bool = False  # also full-page OCR pages whose text stays garbled
 
+    # OCR of figure crops (text that exists only as pixels), same OCR_ENGINE
+    enable_figure_ocr: bool = True
+    figure_ocr_min_side: int = 24  # px; smaller crops are skipped
+    figure_ocr_min_area: int = 4000  # px²; smaller crops are skipped
+    figure_ocr_min_confidence: float = 0.5  # OCR lines below this are dropped
+
     # Change detection configuration
     enable_change_detection: bool = True
     change_detection_log_level: str = "critical"
@@ -119,6 +125,10 @@ def load_config(env_file: str | None = None) -> IngestionConfig:
         "OCR_ENGINE": ("OCR_ENGINE", "rapidocr"),
         "OCR_MIN_TEXT_CHARS": ("OCR_MIN_TEXT_CHARS", "20"),
         "OCR_ON_TEXTREPAIR_FAILURE": ("OCR_ON_TEXTREPAIR_FAILURE", "false"),
+        "ENABLE_FIGURE_OCR": ("ENABLE_FIGURE_OCR", "true"),
+        "FIGURE_OCR_MIN_SIDE": ("FIGURE_OCR_MIN_SIDE", "24"),
+        "FIGURE_OCR_MIN_AREA": ("FIGURE_OCR_MIN_AREA", "4000"),
+        "FIGURE_OCR_MIN_CONFIDENCE": ("FIGURE_OCR_MIN_CONFIDENCE", "0.5"),
         "ENABLE_CHANGE_DETECTION": ("ENABLE_CHANGE_DETECTION", "true"),
         "CHANGE_DETECTION_LOG_LEVEL": ("CHANGE_DETECTION_LOG_LEVEL", "critical"),
         "SHOW_PROGRESS_BAR": ("SHOW_PROGRESS_BAR", "true"),
@@ -157,6 +167,10 @@ def load_config(env_file: str | None = None) -> IngestionConfig:
     config_values["OCR_MIN_TEXT_CHARS"] = int(config_values["OCR_MIN_TEXT_CHARS"])
     config_values["ENABLE_OCR"] = config_values["ENABLE_OCR"].lower() == "true"
     config_values["OCR_ON_TEXTREPAIR_FAILURE"] = config_values["OCR_ON_TEXTREPAIR_FAILURE"].lower() == "true"
+    config_values["ENABLE_FIGURE_OCR"] = config_values["ENABLE_FIGURE_OCR"].lower() == "true"
+    config_values["FIGURE_OCR_MIN_SIDE"] = int(config_values["FIGURE_OCR_MIN_SIDE"])
+    config_values["FIGURE_OCR_MIN_AREA"] = int(config_values["FIGURE_OCR_MIN_AREA"])
+    config_values["FIGURE_OCR_MIN_CONFIDENCE"] = float(config_values["FIGURE_OCR_MIN_CONFIDENCE"])
     config_values["OCR_ENGINE"] = config_values["OCR_ENGINE"].strip().lower()
     if config_values["OCR_ENGINE"] not in ("rapidocr", "easyocr", "tesseract"):
         raise ValueError(
@@ -199,6 +213,10 @@ def load_config(env_file: str | None = None) -> IngestionConfig:
         ocr_engine=config_values["OCR_ENGINE"],
         ocr_min_text_chars=config_values["OCR_MIN_TEXT_CHARS"],
         ocr_on_textrepair_failure=config_values["OCR_ON_TEXTREPAIR_FAILURE"],
+        enable_figure_ocr=config_values["ENABLE_FIGURE_OCR"],
+        figure_ocr_min_side=config_values["FIGURE_OCR_MIN_SIDE"],
+        figure_ocr_min_area=config_values["FIGURE_OCR_MIN_AREA"],
+        figure_ocr_min_confidence=config_values["FIGURE_OCR_MIN_CONFIDENCE"],
         enable_change_detection=config_values["ENABLE_CHANGE_DETECTION"],
         change_detection_log_level=config_values["CHANGE_DETECTION_LOG_LEVEL"],
         show_progress_bar=config_values["SHOW_PROGRESS_BAR"],

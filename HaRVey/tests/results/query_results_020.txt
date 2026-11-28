@@ -1,0 +1,1181 @@
+================================================================================
+QUERY TEST RESULTS
+================================================================================
+Generated: 2026-11-28 15:32:25
+Model: Gemma-4-26B-A4B   Embeddings: Qwen3-Embedding-8B   Repeat: 3
+================================================================================
+
+PASS   DX01   3/3  Part number - boxed brake K23-026-00  [known: page-tag]
+PASS   DX02   3/3  Part number - hub 84545 bearings and capacity
+KFAIL  DX03   0/3  Part number - EB01-130 fitment  [known: page-tag]
+              x3 cites {'file': 'Dexter Trailer Catalog V1-24 p1-100.pdf', 'pages': [96]}
+              x2 says '12\\s*1/4|12\\.25'
+PASS   DX04   3/3  Part number - hanger kit by axle spacing
+PASS   DX05   3/3  Table - D35 overhang limits
+FAIL   DX06   0/3  Table - #9 Torflex full load dimension (row dropped from table chunks)
+              x3 cites {'file': 'Dexter Trailer Catalog V1-24 p1-100.pdf', 'pages': [45]}
+              x3 says '8\\.4'
+PASS   DX07   3/3  Table - hub face equation
+FAIL   DX08   0/3  Table - #9 Torflex mounting bracket F
+              x3 cites {'file': 'Dexter Trailer Catalog V1-24 p1-100.pdf', 'pages': [45]}
+              x3 says '3\\.75'
+              x3 says '2\\.88'
+PASS   DX09   3/3  Comparison - Versa-Flex capacities
+KFAIL  DX10   0/3  Comparison - D35 vs D70 bearings  [known: page-tag]
+              x3 cites {'file': 'Dexter Trailer Catalog V1-24 p1-100.pdf', 'pages': [14]}
+              x3 cites {'file': 'Dexter Trailer Catalog V1-24 p1-100.pdf', 'pages': [20]}
+              x2 says '25580'
+              x2 says '14125A'
+PASS   DX11   3/3  Diagram - Torflex brackets and start angles
+PASS   DX12   3/3  Diagram - reading torsion articulation dimensions
+XFAIL  DX13   0/3  Image only - Torflex arm length  [xfail]
+              x3 says 'center of (the )?axle'
+XFAIL  DX14   0/3  Image only - axle label location  [xfail]
+              x3 says 'tube|beam'
+              x2 kind is answer
+XFAIL  DX15   0/3  Image only - made in America  [xfail]
+              x3 cites {'file': 'Dexter Trailer Catalog V1-24 p1-100.pdf', 'pages': [15]}
+PASS   DX16   3/3  No such model - must not make up specs
+
+Runs passed: 24/30 (excluding expected failures)
+Failed checks by stage: answer 15
+Expected failures: KFAIL 2, PASS 1, XFAIL 3
+
+
+================================================================================
+DX01: Part number - boxed brake K23-026-00  [known: page-tag]
+================================================================================
+
+--- Run 1: PASS
+
+Turn 1: What is Dexter part K23-026-00?
+Kind: answer   Status: response_generated   Extra searches: 0
+  [PASS] (decision) kind is answer
+  [PASS] (answer) cites {'file': 'Dexter Trailer Catalog V1-24 p1-100.pdf', 'pages': [15]}
+  [PASS] (answer) says '182753'
+  [PASS] (answer) says '10\\s*x\\s*2\\.25'
+  [PASS] (answer) says '\\bLH\\b|left'
+
+Dexter part K23-026-00 is a 10 x 2.25 LH electric brake (part number 182753) for 3.5K axles. It is part of the Genuine Dexter Boxed Brake Assemblies.
+
+---
+
+Sources:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 14, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > HOW TO MEASURE A BEAM > HOW TO MEASURE A BEAM): K23-026-00 182753 ELECTRIC BRAKE, DEXTER, 10 X 2.25, LH, 3.5K/PR
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 15, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > HOW TO MEASURE A BEAM > HOW TO MEASURE A BEAM): | K23-026-00 | 182753 | ELECTRIC BRAKE, DEXTER, 10 X 2.25, LH, 3.5K/PR |
+
+Diagrams:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 14, raster, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > HOW TO MEASURE A BEAM > HOW TO MEASURE A BEAM): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p13_img0.jpg
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 14, raster, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > HOW TO MEASURE A BEAM > HOW TO MEASURE A BEAM): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p13_img1.jpg
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 14, raster, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > HOW TO MEASURE A BEAM > HOW TO MEASURE A BEAM): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p13_img2.jpg
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 14, raster, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > HOW TO MEASURE A BEAM > HOW TO MEASURE A BEAM): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p13_img3.jpg
+
+--- Run 2: PASS
+
+Turn 1: What is Dexter part K23-026-00?
+Kind: answer   Status: response_generated   Extra searches: 0
+  [PASS] (decision) kind is answer
+  [PASS] (answer) cites {'file': 'Dexter Trailer Catalog V1-24 p1-100.pdf', 'pages': [15]}
+  [PASS] (answer) says '182753'
+  [PASS] (answer) says '10\\s*x\\s*2\\.25'
+  [PASS] (answer) says '\\bLH\\b|left'
+
+Dexter part K23-026-00 (item 182753) is a Genuine Dexter boxed electric brake, 10 x 2.25, LH, 3.5K/PR.
+
+---
+
+Sources:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 14, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > HOW TO MEASURE A BEAM > HOW TO MEASURE A BEAM): K23-026-00 182753 ELECTRIC BRAKE, DEXTER, 10 X 2.25, LH, 3.5K/PR
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 15, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > HOW TO MEASURE A BEAM > HOW TO MEASURE A BEAM): | K23-026-00 | 182753 | ELECTRIC BRAKE, DEXTER, 10 X 2.25, LH, 3.5K/PR |
+
+Diagrams:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 14, raster, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > HOW TO MEASURE A BEAM > HOW TO MEASURE A BEAM): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p13_img0.jpg
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 14, raster, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > HOW TO MEASURE A BEAM > HOW TO MEASURE A BEAM): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p13_img1.jpg
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 14, raster, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > HOW TO MEASURE A BEAM > HOW TO MEASURE A BEAM): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p13_img2.jpg
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 14, raster, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > HOW TO MEASURE A BEAM > HOW TO MEASURE A BEAM): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p13_img3.jpg
+
+--- Run 3: PASS
+
+Turn 1: What is Dexter part K23-026-00?
+Kind: answer   Status: response_generated   Extra searches: 0
+  [PASS] (decision) kind is answer
+  [PASS] (answer) cites {'file': 'Dexter Trailer Catalog V1-24 p1-100.pdf', 'pages': [15]}
+  [PASS] (answer) says '182753'
+  [PASS] (answer) says '10\\s*x\\s*2\\.25'
+  [PASS] (answer) says '\\bLH\\b|left'
+
+Dexter part K23-026-00 (part number 182753) is a Genuine Dexter boxed electric brake assembly, specifically a 10 x 2.25, LH, 3.5K/PR model.
+
+---
+
+Sources:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 14, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > HOW TO MEASURE A BEAM > HOW TO MEASURE A BEAM): K23-026-00 182753 ELECTRIC BRAKE, DEXTER, 10 X 2.25, LH, 3.5K/PR
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 15, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > HOW TO MEASURE A BEAM > HOW TO MEASURE A BEAM): | K23-026-00 | 182753 | ELECTRIC BRAKE, DEXTER, 10 X 2.25, LH, 3.5K/PR |
+
+Diagrams:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 14, raster, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > HOW TO MEASURE A BEAM > HOW TO MEASURE A BEAM): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p13_img0.jpg
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 14, raster, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > HOW TO MEASURE A BEAM > HOW TO MEASURE A BEAM): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p13_img1.jpg
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 14, raster, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > HOW TO MEASURE A BEAM > HOW TO MEASURE A BEAM): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p13_img2.jpg
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 14, raster, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > HOW TO MEASURE A BEAM > HOW TO MEASURE A BEAM): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p13_img3.jpg
+
+================================================================================
+DX02: Part number - hub 84545 bearings and capacity
+================================================================================
+
+--- Run 1: PASS
+
+Turn 1: What bearings does the Dexter 84545 hub use and what is its capacity?
+Kind: answer   Status: response_generated   Extra searches: 0
+  [PASS] (decision) kind is answer
+  [PASS] (answer) cites {'file': 'Dexter Trailer Catalog V1-24 p1-100.pdf', 'pages': [15]}
+  [PASS] (answer) says 'L68149'
+  [PASS] (answer) says 'L44649'
+  [PASS] (answer) says '1,?750'
+
+The Dexter 84545 hub uses L68149/L44649 bearings and has a capacity of 1750 LB.
+
+---
+
+Sources:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 15, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > HOW TO MEASURE A BEAM > HOW TO MEASURE A BEAM): 84545 106800 HUB ONLY, 545 USES L68149/L44649, 1750 LB CAPACITY
+
+Diagrams:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 15, raster, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > HOW TO MEASURE A BEAM > HOW TO MEASURE A BEAM): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p14_img0.jpg
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 15, raster, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > HOW TO MEASURE A BEAM > HOW TO MEASURE A BEAM): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p14_img1.jpg
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 15, raster, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > HOW TO MEASURE A BEAM > HOW TO MEASURE A BEAM): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p14_img2.jpg
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 15, raster, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > HOW TO MEASURE A BEAM > HOW TO MEASURE A BEAM): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p14_img3.jpg
+
+--- Run 2: PASS
+
+Turn 1: What bearings does the Dexter 84545 hub use and what is its capacity?
+Kind: answer   Status: response_generated   Extra searches: 0
+  [PASS] (decision) kind is answer
+  [PASS] (answer) cites {'file': 'Dexter Trailer Catalog V1-24 p1-100.pdf', 'pages': [15]}
+  [PASS] (answer) says 'L68149'
+  [PASS] (answer) says 'L44649'
+  [PASS] (answer) says '1,?750'
+
+The Dexter 84545 hub uses L68149/L44649 bearings and has a 1750 lb capacity.
+
+---
+
+Sources:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 15, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > HOW TO MEASURE A BEAM > HOW TO MEASURE A BEAM): 84545 106800 HUB ONLY, 545 USES L68149/L44649, 1750 LB CAPACITY
+
+Diagrams:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 15, raster, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > HOW TO MEASURE A BEAM > HOW TO MEASURE A BEAM): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p14_img0.jpg
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 15, raster, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > HOW TO MEASURE A BEAM > HOW TO MEASURE A BEAM): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p14_img1.jpg
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 15, raster, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > HOW TO MEASURE A BEAM > HOW TO MEASURE A BEAM): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p14_img2.jpg
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 15, raster, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > HOW TO MEASURE A BEAM > HOW TO MEASURE A BEAM): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p14_img3.jpg
+
+--- Run 3: PASS
+
+Turn 1: What bearings does the Dexter 84545 hub use and what is its capacity?
+Kind: answer   Status: response_generated   Extra searches: 0
+  [PASS] (decision) kind is answer
+  [PASS] (answer) cites {'file': 'Dexter Trailer Catalog V1-24 p1-100.pdf', 'pages': [15]}
+  [PASS] (answer) says 'L68149'
+  [PASS] (answer) says 'L44649'
+  [PASS] (answer) says '1,?750'
+
+The Dexter 84545 hub uses L68149/L44649 bearings and has a capacity of 1750 LB.
+
+---
+
+Sources:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 15, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > HOW TO MEASURE A BEAM > HOW TO MEASURE A BEAM): 84545 106800 HUB ONLY, 545 USES L68149/L44649, 1750 LB CAPACITY
+
+Diagrams:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 15, raster, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > HOW TO MEASURE A BEAM > HOW TO MEASURE A BEAM): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p14_img0.jpg
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 15, raster, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > HOW TO MEASURE A BEAM > HOW TO MEASURE A BEAM): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p14_img1.jpg
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 15, raster, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > HOW TO MEASURE A BEAM > HOW TO MEASURE A BEAM): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p14_img2.jpg
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 15, raster, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > HOW TO MEASURE A BEAM > HOW TO MEASURE A BEAM): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p14_img3.jpg
+
+================================================================================
+DX03: Part number - EB01-130 fitment  [known: page-tag]
+================================================================================
+
+--- Run 1: FAIL
+
+Turn 1: Will the EB01-130 electric brake fit a Rockwell axle?
+Kind: answer   Status: response_generated   Extra searches: 0
+  [PASS] (decision) kind is answer
+  [FAIL] (answer) cites {'file': 'Dexter Trailer Catalog V1-24 p1-100.pdf', 'pages': [96]} -- Dexter Trailer Catalog V1-24 p1-100.pdf p95
+  [PASS] (answer) says '\\bnot?\\b|do not|does not|won.t'
+  [PASS] (answer) says 'rockwell'
+  [FAIL] (answer) says '12\\s*1/4|12\\.25' -- not in the reply
+
+No, the EB01-130 electric brake does not fit Rockwell axles.
+
+---
+
+Sources:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 95, INSTALL DIRECTLY FROM THE BOX WITH LESS MESS > » SPRUNG AXLES > M12E ELIMINATOR TORSION AXLES (7,000 LBS) > DEXTER AXLE OVERHANG RESTRICTIONS): EB01-130 188900 LEFT HAND, 12 1/4\" X 3 3/8\" ELECTRIC BRAKES, DO NOT FIT ROCKWELL AXLES
+
+Diagrams:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 95, vector_figure, INSTALL DIRECTLY FROM THE BOX WITH LESS MESS > » SPRUNG AXLES > M12E ELIMINATOR TORSION AXLES (7,000 LBS) > DEXTER AXLE OVERHANG RESTRICTIONS): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p94_fig2.png
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 95, raster, INSTALL DIRECTLY FROM THE BOX WITH LESS MESS > » SPRUNG AXLES > M12E ELIMINATOR TORSION AXLES (7,000 LBS) > DEXTER AXLE OPTIONS): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p94_img0.jpg
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 95, vector_figure, INSTALL DIRECTLY FROM THE BOX WITH LESS MESS > » SPRUNG AXLES > M12E ELIMINATOR TORSION AXLES (7,000 LBS)): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p94_fig0.png
+
+--- Run 2: FAIL
+
+Turn 1: Will the EB01-130 electric brake fit a Rockwell axle?
+Kind: answer   Status: response_generated   Extra searches: 0
+  [PASS] (decision) kind is answer
+  [FAIL] (answer) cites {'file': 'Dexter Trailer Catalog V1-24 p1-100.pdf', 'pages': [96]} -- Dexter Trailer Catalog V1-24 p1-100.pdf p95
+  [PASS] (answer) says '\\bnot?\\b|do not|does not|won.t'
+  [PASS] (answer) says 'rockwell'
+  [FAIL] (answer) says '12\\s*1/4|12\\.25' -- not in the reply
+
+No, the EB01-130 electric brake does not fit Rockwell axles.
+
+---
+
+Sources:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 95, INSTALL DIRECTLY FROM THE BOX WITH LESS MESS > » SPRUNG AXLES > M12E ELIMINATOR TORSION AXLES (7,000 LBS) > DEXTER AXLE OVERHANG RESTRICTIONS): EB01-130 188900 LEFT HAND, 12 1/4\" X 3 3/8\" ELECTRIC BRAKES, DO NOT FIT ROCKWELL AXLES
+
+Diagrams:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 95, vector_figure, INSTALL DIRECTLY FROM THE BOX WITH LESS MESS > » SPRUNG AXLES > M12E ELIMINATOR TORSION AXLES (7,000 LBS) > DEXTER AXLE OVERHANG RESTRICTIONS): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p94_fig2.png
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 95, raster, INSTALL DIRECTLY FROM THE BOX WITH LESS MESS > » SPRUNG AXLES > M12E ELIMINATOR TORSION AXLES (7,000 LBS) > DEXTER AXLE OPTIONS): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p94_img0.jpg
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 95, vector_figure, INSTALL DIRECTLY FROM THE BOX WITH LESS MESS > » SPRUNG AXLES > M12E ELIMINATOR TORSION AXLES (7,000 LBS)): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p94_fig0.png
+
+--- Run 3: FAIL
+
+Turn 1: Will the EB01-130 electric brake fit a Rockwell axle?
+Kind: answer   Status: response_generated   Extra searches: 0
+  [PASS] (decision) kind is answer
+  [FAIL] (answer) cites {'file': 'Dexter Trailer Catalog V1-24 p1-100.pdf', 'pages': [96]} -- Dexter Trailer Catalog V1-24 p1-100.pdf p95
+  [PASS] (answer) says '\\bnot?\\b|do not|does not|won.t'
+  [PASS] (answer) says 'rockwell'
+  [PASS] (answer) says '12\\s*1/4|12\\.25'
+
+No, the EB01-130 electric brake (188900 Left Hand, 12 1/4" x 3 3/8") does not fit Rockwell axles.
+
+---
+
+Sources:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 95, INSTALL DIRECTLY FROM THE BOX WITH LESS MESS > » SPRUNG AXLES > M12E ELIMINATOR TORSION AXLES (7,000 LBS) > DEXTER AXLE OVERHANG RESTRICTIONS): EB01-130 188900 LEFT HAND, 12 1/4\" X 3 3/8\" ELECTRIC BRAKES, DO NOT FIT ROCKWELL AXLES
+
+Diagrams:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 95, vector_figure, INSTALL DIRECTLY FROM THE BOX WITH LESS MESS > » SPRUNG AXLES > M12E ELIMINATOR TORSION AXLES (7,000 LBS) > DEXTER AXLE OVERHANG RESTRICTIONS): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p94_fig2.png
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 95, raster, INSTALL DIRECTLY FROM THE BOX WITH LESS MESS > » SPRUNG AXLES > M12E ELIMINATOR TORSION AXLES (7,000 LBS) > DEXTER AXLE OPTIONS): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p94_img0.jpg
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 95, vector_figure, INSTALL DIRECTLY FROM THE BOX WITH LESS MESS > » SPRUNG AXLES > M12E ELIMINATOR TORSION AXLES (7,000 LBS)): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p94_fig0.png
+
+================================================================================
+DX04: Part number - hanger kit by axle spacing
+================================================================================
+
+--- Run 1: PASS
+
+Turn 1: Which Dexter hanger kit part number do I need for 42 1/4 inch axle spacing on a 10K axle with 3 inch slipper springs?
+Kind: answer   Status: response_generated   Extra searches: 0
+  [PASS] (decision) kind is answer
+  [PASS] (answer) cites one of ['Dexter Trailer Catalog V1-24 p1-100.pdf']
+  [PASS] (answer) says 'HAP-203-02'
+
+For a 10K axle with 3" slipper springs and 42 1/4" axle spacing, you can use either part number **HAP-203-02** or **HAP-203-02X**.
+
+---
+
+Sources:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 34, MORE > REPLACEMENT GUIDE FOR 10,000 LB AXLE WITH 12 1/4" X 3 3/8" ELECTRIC BRAKES > 10K-15K HANGER AND ATTACHING PARTS KITS FOR 3" SLIPPER SPRINGS WITH 1" RUBBER BUSHED EYE): | HAP-203-02 | 041660 | DEXTER MULTI-AXLE CONVERSION KIT | 42 1/4\" |
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 34): | HAP-203-02X | 041665 | MULTI-AXLE CONVERSION KIT | 42 1/4\" |
+
+Diagrams:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 34, raster, MORE > REPLACEMENT GUIDE FOR 10,000 LB AXLE WITH 12 1/4" X 3 3/8" ELECTRIC BRAKES > 10K-15K HANGER AND ATTACHING PARTS KITS FOR 3" SLIPPER SPRINGS WITH 1" RUBBER BUSHED EYE): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p33_img3.jpg
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 34, vector_figure, MORE > REPLACEMENT GUIDE FOR 10,000 LB AXLE WITH 12 1/4" X 3 3/8" ELECTRIC BRAKES > 10K-15K HANGER AND ATTACHING PARTS KITS FOR 3" SLIPPER SPRINGS WITH 1" RUBBER BUSHED EYE): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p33_fig2.png
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 34, raster, MORE > REPLACEMENT GUIDE FOR 10,000 LB AXLE WITH 12 1/4" X 3 3/8" ELECTRIC BRAKES > GENUINE DEXTER HANGER KITS): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p33_img0.jpg
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 34, raster, MORE > REPLACEMENT GUIDE FOR 10,000 LB AXLE WITH 12 1/4" X 3 3/8" ELECTRIC BRAKES > GENUINE DEXTER HANGER KITS): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p33_img1.jpg
+
+--- Run 2: PASS
+
+Turn 1: Which Dexter hanger kit part number do I need for 42 1/4 inch axle spacing on a 10K axle with 3 inch slipper springs?
+Kind: answer   Status: response_generated   Extra searches: 0
+  [PASS] (decision) kind is answer
+  [PASS] (answer) cites one of ['Dexter Trailer Catalog V1-24 p1-100.pdf']
+  [PASS] (answer) says 'HAP-203-02'
+
+For a 10K axle with 3" slipper springs and 42 1/4" axle spacing, you need either part number **HAP-203-02** or **HAP-203-02X**.
+
+---
+
+Sources:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 34, MORE > REPLACEMENT GUIDE FOR 10,000 LB AXLE WITH 12 1/4" X 3 3/8" ELECTRIC BRAKES > 10K-15K HANGER AND ATTACHING PARTS KITS FOR 3" SLIPPER SPRINGS WITH 1" RUBBER BUSHED EYE): | HAP-203-02 | 041660 | DEXTER MULTI-AXLE CONVERSION KIT | 42 1/4\" |
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 34): | HAP-203-02X | 041665 | MULTI-AXLE CONVERSION KIT | 42 1/4\" |
+
+Diagrams:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 34, vector_figure, MORE > REPLACEMENT GUIDE FOR 10,000 LB AXLE WITH 12 1/4" X 3 3/8" ELECTRIC BRAKES > 10K-15K HANGER AND ATTACHING PARTS KITS FOR 3" SLIPPER SPRINGS WITH 1" RUBBER BUSHED EYE): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p33_fig2.png
+
+--- Run 3: PASS
+
+Turn 1: Which Dexter hanger kit part number do I need for 42 1/4 inch axle spacing on a 10K axle with 3 inch slipper springs?
+Kind: answer   Status: response_generated   Extra searches: 0
+  [PASS] (decision) kind is answer
+  [PASS] (answer) cites one of ['Dexter Trailer Catalog V1-24 p1-100.pdf']
+  [PASS] (answer) says 'HAP-203-02'
+
+For a 10K axle with 3" slipper springs and 42 1/4" axle spacing, you can use either part number **HAP-203-02** or **HAP-203-02X**.
+
+---
+
+Sources:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 34): HAP-203-02 041660 DEXTER MULTI-AXLE CONVERSION KIT 42 1/4\"
+
+Diagrams:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 34, raster, MORE > REPLACEMENT GUIDE FOR 10,000 LB AXLE WITH 12 1/4" X 3 3/8" ELECTRIC BRAKES > GENUINE DEXTER HANGER KITS): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p33_img0.jpg
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 34, raster, MORE > REPLACEMENT GUIDE FOR 10,000 LB AXLE WITH 12 1/4" X 3 3/8" ELECTRIC BRAKES > GENUINE DEXTER HANGER KITS): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p33_img1.jpg
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 34, raster, MORE > REPLACEMENT GUIDE FOR 10,000 LB AXLE WITH 12 1/4" X 3 3/8" ELECTRIC BRAKES > 10K-15K HANGER AND ATTACHING PARTS KITS FOR 3" SLIPPER SPRINGS WITH 1" RUBBER BUSHED EYE): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p33_img3.jpg
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 34, vector_figure, MORE > REPLACEMENT GUIDE FOR 10,000 LB AXLE WITH 12 1/4" X 3 3/8" ELECTRIC BRAKES > 10K-15K HANGER AND ATTACHING PARTS KITS FOR 3" SLIPPER SPRINGS WITH 1" RUBBER BUSHED EYE): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p33_fig2.png
+
+================================================================================
+DX05: Table - D35 overhang limits
+================================================================================
+
+--- Run 1: PASS
+
+Turn 1: For a Dexter D35 axle with a 4 inch drop spindle, 3.00 inch tube and disc brakes, what are the minimum and maximum overhang?
+Kind: answer   Status: response_generated   Extra searches: 0
+  [PASS] (decision) kind is answer
+  [PASS] (answer) cites {'file': 'Dexter Trailer Catalog V1-24 p1-100.pdf', 'pages': [14]}
+  [PASS] (answer) says '\\b15(\\.0+)?"?'
+  [PASS] (answer) says '\\b23(\\.0+)?"?'
+
+For a Dexter D35 axle with a 4 inch drop spindle, 3.00 inch tube, and disc brakes, the minimum overhang is 15" and the maximum overhang is 23".
+
+---
+
+Sources:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 14, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > HOW TO MEASURE A BEAM > HOW TO MEASURE A BEAM): | 4\" DROP—3.00\" | DISC | 15\" | 23\" |
+
+Diagrams:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 14, raster, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > HOW TO MEASURE A BEAM > HOW TO MEASURE A BEAM): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p13_img0.jpg
+
+--- Run 2: PASS
+
+Turn 1: For a Dexter D35 axle with a 4 inch drop spindle, 3.00 inch tube and disc brakes, what are the minimum and maximum overhang?
+Kind: answer   Status: response_generated   Extra searches: 0
+  [PASS] (decision) kind is answer
+  [PASS] (answer) cites {'file': 'Dexter Trailer Catalog V1-24 p1-100.pdf', 'pages': [14]}
+  [PASS] (answer) says '\\b15(\\.0+)?"?'
+  [PASS] (answer) says '\\b23(\\.0+)?"?'
+
+For a Dexter D35 axle with a 4 inch drop spindle, 3.00 inch tube, and disc brakes, the minimum overhang is 15" and the maximum overhang is 23".
+
+---
+
+Sources:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 14, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > HOW TO MEASURE A BEAM > HOW TO MEASURE A BEAM): 4\" DROP—3.00\" DISC 15\" 23\"
+
+Diagrams:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 14, raster, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > HOW TO MEASURE A BEAM > HOW TO MEASURE A BEAM): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p13_img0.jpg
+
+--- Run 3: PASS
+
+Turn 1: For a Dexter D35 axle with a 4 inch drop spindle, 3.00 inch tube and disc brakes, what are the minimum and maximum overhang?
+Kind: answer   Status: response_generated   Extra searches: 0
+  [PASS] (decision) kind is answer
+  [PASS] (answer) cites {'file': 'Dexter Trailer Catalog V1-24 p1-100.pdf', 'pages': [14]}
+  [PASS] (answer) says '\\b15(\\.0+)?"?'
+  [PASS] (answer) says '\\b23(\\.0+)?"?'
+
+For a Dexter D35 axle with a 4" drop spindle, 3.00" tube, and disc brakes, the minimum overhang is 15" and the maximum overhang is 23".
+
+---
+
+Sources:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 14, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > HOW TO MEASURE A BEAM > HOW TO MEASURE A BEAM): 4\" DROP—3.00\" DISC 15\" 23\"
+
+Diagrams:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 14, raster, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > HOW TO MEASURE A BEAM > HOW TO MEASURE A BEAM): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p13_img0.jpg
+
+================================================================================
+DX06: Table - #9 Torflex full load dimension (row dropped from table chunks)
+================================================================================
+
+--- Run 1: FAIL
+
+Turn 1: On a #9 Torflex axle with 4.80-12 tires and a 0 degree start angle, what is the full load B dimension (top of bracket to ground)?
+Kind: answer   Status: response_generated   Extra searches: 0
+  [PASS] (decision) kind is answer
+  [FAIL] (answer) cites {'file': 'Dexter Trailer Catalog V1-24 p1-100.pdf', 'pages': [45]} -- Dexter Trailer Catalog V1-24 p1-100.pdf p43, Dexter Trailer Catalog V1-24 p1-100.pdf p44
+  [FAIL] (answer) says '8\\.4' -- not in the reply
+
+For a #9 Torflex axle with 4.80-12 tires and a 0 degree start angle, the full load B dimension (top of bracket to ground) is 9.8".
+
+---
+
+Sources:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 43, INSTALL DIRECTLY FROM THE BOX WITH LESS MESS > » Easy to identify retail packaging): 4.80-12 2.5" 12" 8.3" 1" 10.5" 9.8" .1" 9.6" 10.7" -0.5" 9.0" 11.3" -1.1" 8.4" 11.9" -1.8" 7.7" 12.6" 9.5" 10.8"
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 44, INSTALL DIRECTLY FROM THE BOX WITH LESS MESS > » Easy to identify retail packaging): B = TOP OF BRACKET TO GROUND
+
+Diagrams:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 44, raster, INSTALL DIRECTLY FROM THE BOX WITH LESS MESS > » Easy to identify retail packaging): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p43_img0.jpg
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 44, raster, INSTALL DIRECTLY FROM THE BOX WITH LESS MESS > » Easy to identify retail packaging): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p43_img1.jpg
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 44, raster, INSTALL DIRECTLY FROM THE BOX WITH LESS MESS > » Easy to identify retail packaging): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p43_img2.jpg
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 44, raster, INSTALL DIRECTLY FROM THE BOX WITH LESS MESS > » Easy to identify retail packaging): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p43_img3.jpg
+
+--- Run 2: FAIL
+
+Turn 1: On a #9 Torflex axle with 4.80-12 tires and a 0 degree start angle, what is the full load B dimension (top of bracket to ground)?
+Kind: answer   Status: response_generated   Extra searches: 0
+  [PASS] (decision) kind is answer
+  [FAIL] (answer) cites {'file': 'Dexter Trailer Catalog V1-24 p1-100.pdf', 'pages': [45]} -- Dexter Trailer Catalog V1-24 p1-100.pdf p43, Dexter Trailer Catalog V1-24 p1-100.pdf p44
+  [FAIL] (answer) says '8\\.4' -- not in the reply
+
+On a #9 Torflex axle with 4.80-12 tires and a 0 degree start angle, the full load B dimension (top of bracket to ground) is 9.8".
+
+---
+
+Sources:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 43, INSTALL DIRECTLY FROM THE BOX WITH LESS MESS > » Easy to identify retail packaging): 4.80-12 2.5" 12" 8.3" 1" 10.5\" 9.8\" .1\" 9.6\" 10.7\" -0.5\" 9.0\" 11.3\" -1.1\" 8.4\" 11.9\" -1.8\" 7.7\" 12.6\" 9.5\" 10.8\"
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 44, INSTALL DIRECTLY FROM THE BOX WITH LESS MESS > » Easy to identify retail packaging): B = TOP OF BRACKET TO GROUND
+
+Diagrams:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 44, raster, INSTALL DIRECTLY FROM THE BOX WITH LESS MESS > » Easy to identify retail packaging): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p43_img0.jpg
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 44, raster, INSTALL DIRECTLY FROM THE BOX WITH LESS MESS > » Easy to identify retail packaging): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p43_img1.jpg
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 44, raster, INSTALL DIRECTLY FROM THE BOX WITH LESS MESS > » Easy to identify retail packaging): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p43_img2.jpg
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 44, raster, INSTALL DIRECTLY FROM THE BOX WITH LESS MESS > » Easy to identify retail packaging): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p43_img3.jpg
+
+--- Run 3: FAIL
+
+Turn 1: On a #9 Torflex axle with 4.80-12 tires and a 0 degree start angle, what is the full load B dimension (top of bracket to ground)?
+Kind: answer   Status: response_generated   Extra searches: 0
+  [PASS] (decision) kind is answer
+  [FAIL] (answer) cites {'file': 'Dexter Trailer Catalog V1-24 p1-100.pdf', 'pages': [45]} -- Dexter Trailer Catalog V1-24 p1-100.pdf p43, Dexter Trailer Catalog V1-24 p1-100.pdf p44
+  [FAIL] (answer) says '8\\.4' -- not in the reply
+
+For a #9 Torflex axle with 4.80-12 tires and a 0 degree start angle, the full load B dimension (top of bracket to ground) is 9.8".
+
+---
+
+Sources:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 43, INSTALL DIRECTLY FROM THE BOX WITH LESS MESS > » Easy to identify retail packaging): 4.80-12 2.5" 12" 8.3" 1" 10.5\" 9.8\" .1\" 9.6\" 10.7\" -0.5\" 9.0\" 11.3\" -1.1\" 8.4\" 11.9\" -1.8\" 7.7\" 12.6\" 9.5\" 10.8\"
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 44, INSTALL DIRECTLY FROM THE BOX WITH LESS MESS > » Easy to identify retail packaging): B = TOP OF BRACKET TO GROUND
+
+Diagrams:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 44, raster, INSTALL DIRECTLY FROM THE BOX WITH LESS MESS > » Easy to identify retail packaging): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p43_img0.jpg
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 44, raster, INSTALL DIRECTLY FROM THE BOX WITH LESS MESS > » Easy to identify retail packaging): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p43_img1.jpg
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 44, raster, INSTALL DIRECTLY FROM THE BOX WITH LESS MESS > » Easy to identify retail packaging): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p43_img2.jpg
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 44, raster, INSTALL DIRECTLY FROM THE BOX WITH LESS MESS > » Easy to identify retail packaging): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p43_img3.jpg
+
+================================================================================
+DX07: Table - hub face equation
+================================================================================
+
+--- Run 1: PASS
+
+Turn 1: I only have a bare beam. How do I work out the hub face for a 3,500 lb Dexter axle?
+Kind: answer   Status: response_generated   Extra searches: 0
+  [PASS] (decision) kind is answer
+  [PASS] (answer) cites {'file': 'Dexter Trailer Catalog V1-24 p1-100.pdf', 'pages': [12]}
+  [PASS] (answer) says '6\\.34'
+  [PASS] (answer) says 'flange'
+
+To work out the hub face for a 3,500 lb Dexter axle when you only have a bare beam, use the following equation:
+
+**3.5K HUB FACE = OUTSIDE OF FLANGES + 6.34**
+
+This calculation is valid regardless of whether the axle is a straight, drop, or TORFLEX model, provided the same hub is used.
+
+---
+
+Sources:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 12, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > HOW TO MEASURE A BEAM): 3.5K HUB FACE = OUTSIDE OF FLANGES + 6.34
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 12, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > HOW TO MEASURE A BEAM > HOW TO MEASURE A BEAM): any hub that goes on a 3,500 LB axle has a total flange-to-hub face difference of 6.34" regardless of whether it is a straight, drop or TORFLEX.
+
+Diagrams:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 12, raster, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > HOW TO MEASURE A BEAM > HOW TO MEASURE A BEAM): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p11_img0.jpg
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 12, raster, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > HOW TO MEASURE A BEAM > HOW TO MEASURE A BEAM): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p11_img1.jpg
+
+--- Run 2: PASS
+
+Turn 1: I only have a bare beam. How do I work out the hub face for a 3,500 lb Dexter axle?
+Kind: answer   Status: response_generated   Extra searches: 0
+  [PASS] (decision) kind is answer
+  [PASS] (answer) cites {'file': 'Dexter Trailer Catalog V1-24 p1-100.pdf', 'pages': [12]}
+  [PASS] (answer) says '6\\.34'
+  [PASS] (answer) says 'flange'
+
+To determine the hub face for a 3,500 lb Dexter axle when you only have a bare beam, use the following equation:
+
+**3.5K HUB FACE = OUTSIDE OF FLANGES + 6.34**
+
+This equation remains valid regardless of whether the axle is a straight, drop, or TORFLEX model, provided the same hub is used.
+
+---
+
+Sources:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 12, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > HOW TO MEASURE A BEAM): 3.5K HUB FACE = OUTSIDE OF FLANGES + 6.34
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 12, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > HOW TO MEASURE A BEAM > HOW TO MEASURE A BEAM): any hub that goes on a 3,500 LB axle has a total flange-to-hub face difference of 6.34" regardless of whether it is a straight, drop or TORFLEX.
+
+Diagrams:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 12, raster, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > HOW TO MEASURE A BEAM > HOW TO MEASURE A BEAM): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p11_img0.jpg
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 12, raster, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > HOW TO MEASURE A BEAM > HOW TO MEASURE A BEAM): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p11_img1.jpg
+
+--- Run 3: PASS
+
+Turn 1: I only have a bare beam. How do I work out the hub face for a 3,500 lb Dexter axle?
+Kind: answer   Status: response_generated   Extra searches: 0
+  [PASS] (decision) kind is answer
+  [PASS] (answer) cites {'file': 'Dexter Trailer Catalog V1-24 p1-100.pdf', 'pages': [12]}
+  [PASS] (answer) says '6\\.34'
+  [PASS] (answer) says 'flange'
+
+To work out the hub face for a 3,500 lb Dexter axle when you only have a bare beam, use the following equation:
+
+**3.5K HUB FACE = OUTSIDE OF FLANGES + 6.34**
+
+This calculation is valid for any axle where the same hub is used (such as straight, drop, or TORFLEX models) as long as the flange-to-hub face difference remains the same.
+
+---
+
+Sources:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 12, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > HOW TO MEASURE A BEAM): 3.5K HUB FACE = OUTSIDE OF FLANGES + 6.34
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 12, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > HOW TO MEASURE A BEAM > HOW TO MEASURE A BEAM): This chart is a handy guide for figuring the hub face dimensions when you only have a bare beam with a flange from which to measure
+
+Diagrams:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 12, raster, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > HOW TO MEASURE A BEAM > HOW TO MEASURE A BEAM): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p11_img0.jpg
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 12, raster, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > HOW TO MEASURE A BEAM > HOW TO MEASURE A BEAM): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p11_img1.jpg
+
+================================================================================
+DX08: Table - #9 Torflex mounting bracket F
+================================================================================
+
+--- Run 1: FAIL
+
+Turn 1: What is mounting bracket dimension F on a #9 Torflex axle for high and low profile brackets?
+Kind: answer   Status: response_generated   Extra searches: 0
+  [PASS] (decision) kind is answer
+  [FAIL] (answer) cites {'file': 'Dexter Trailer Catalog V1-24 p1-100.pdf', 'pages': [45]} -- Dexter Trailer Catalog V1-24 p1-100.pdf p43
+  [FAIL] (answer) says '3\\.75' -- not in the reply
+  [FAIL] (answer) says '2\\.88' -- not in the reply
+
+For a #9 Torflex axle, the mounting bracket dimension F is:
+* **Low Profile**: 4.37"
+* **High Profile**: 5.12"
+
+---
+
+Sources:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 43, INSTALL DIRECTLY FROM THE BOX WITH LESS MESS > » Easy to identify retail packaging): F 5.12 4.37
+
+Diagrams:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 43, raster, INSTALL DIRECTLY FROM THE BOX WITH LESS MESS > » Easy to identify retail packaging): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p42_img0.jpg
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 43, raster, INSTALL DIRECTLY FROM THE BOX WITH LESS MESS > » Easy to identify retail packaging): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p42_img1.jpg
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 43, raster, INSTALL DIRECTLY FROM THE BOX WITH LESS MESS > » Easy to identify retail packaging): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p42_img2.jpg
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 43, raster, INSTALL DIRECTLY FROM THE BOX WITH LESS MESS > » Easy to identify retail packaging): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p42_img3.jpg
+
+--- Run 2: FAIL
+
+Turn 1: What is mounting bracket dimension F on a #9 Torflex axle for high and low profile brackets?
+Kind: answer   Status: response_generated   Extra searches: 0
+  [PASS] (decision) kind is answer
+  [FAIL] (answer) cites {'file': 'Dexter Trailer Catalog V1-24 p1-100.pdf', 'pages': [45]} -- Dexter Trailer Catalog V1-24 p1-100.pdf p43
+  [FAIL] (answer) says '3\\.75' -- not in the reply
+  [FAIL] (answer) says '2\\.88' -- not in the reply
+
+For a #9 Torflex axle, the mounting bracket dimension F is 5.12" for the high profile option and 4.37" for the low profile option.
+
+---
+
+Sources:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 43, INSTALL DIRECTLY FROM THE BOX WITH LESS MESS > » Easy to identify retail packaging): F 5.12 4.37
+
+Diagrams:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 43, vector_figure, INSTALL DIRECTLY FROM THE BOX WITH LESS MESS > » Easy to identify retail packaging): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p42_fig1.png
+
+--- Run 3: FAIL
+
+Turn 1: What is mounting bracket dimension F on a #9 Torflex axle for high and low profile brackets?
+Kind: answer   Status: response_generated   Extra searches: 0
+  [PASS] (decision) kind is answer
+  [FAIL] (answer) cites {'file': 'Dexter Trailer Catalog V1-24 p1-100.pdf', 'pages': [45]} -- Dexter Trailer Catalog V1-24 p1-100.pdf p43
+  [FAIL] (answer) says '3\\.75' -- not in the reply
+  [FAIL] (answer) says '2\\.88' -- not in the reply
+
+For a #9 Torflex axle, the mounting bracket dimension F is 5.12" for a high profile bracket and 4.37" for a low profile bracket.
+
+---
+
+Sources:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 43, INSTALL DIRECTLY FROM THE BOX WITH LESS MESS > » Easy to identify retail packaging): F 5.12 4.37
+
+Diagrams:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 43, raster, INSTALL DIRECTLY FROM THE BOX WITH LESS MESS > » Easy to identify retail packaging): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p42_img0.jpg
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 43, raster, INSTALL DIRECTLY FROM THE BOX WITH LESS MESS > » Easy to identify retail packaging): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p42_img1.jpg
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 43, raster, INSTALL DIRECTLY FROM THE BOX WITH LESS MESS > » Easy to identify retail packaging): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p42_img2.jpg
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 43, raster, INSTALL DIRECTLY FROM THE BOX WITH LESS MESS > » Easy to identify retail packaging): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p42_img3.jpg
+
+================================================================================
+DX09: Comparison - Versa-Flex capacities
+================================================================================
+
+--- Run 1: PASS
+
+Turn 1: What capacities do Dexter Versa-Flex torsion axles come in?
+Kind: answer   Status: response_generated   Extra searches: 0
+  [PASS] (decision) kind is answer
+  [PASS] (answer) cites one of ['Dexter Trailer Catalog V1-24 p1-100.pdf']
+  [PASS] (answer) says '3,?700'
+  [PASS] (answer) says '4,?200'
+  [PASS] (answer) says '6,?000'
+  [PASS] (answer) says '7,?000'
+  [PASS] (answer) does not say '4,?250'
+
+Dexter Versa-Flex torsion axles are available in the following capacities:
+* **M10V:** 3,700 LBS
+* **M10FV:** 4,200 LBS
+* **M11V:** 6,000 LBS
+* **M12V:** 7,000 LBS
+
+---
+
+Sources:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 87, INSTALL DIRECTLY FROM THE BOX WITH LESS MESS > » SPRUNG AXLES): AXLE ASSEMBLIES M10V VERSA~FLEX TORSION AXLES (3,700 LBS)
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 88, INSTALL DIRECTLY FROM THE BOX WITH LESS MESS > » SPRUNG AXLES): AXLE ASSEMBLIES M10FV VERSA~FLEX TORSION AXLES (4,200 LBS)
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 89, INSTALL DIRECTLY FROM THE BOX WITH LESS MESS > » SPRUNG AXLES): AXLE ASSEMBLIES M11V VERSA~FLEX TORSION AXLES (6,000 LBS)
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 90, INSTALL DIRECTLY FROM THE BOX WITH LESS MESS > » SPRUNG AXLES): AXLE ASSEMBLIES M12V VERSA~FLEX TORSION AXLES (7,000 LBS)
+
+Diagrams:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 87, raster, INSTALL DIRECTLY FROM THE BOX WITH LESS MESS > » TORSION AXLES): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p86_img1.jpg
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 87, raster, INSTALL DIRECTLY FROM THE BOX WITH LESS MESS > » TORSION AXLES): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p86_img2.jpg
+
+--- Run 2: PASS
+
+Turn 1: What capacities do Dexter Versa-Flex torsion axles come in?
+Kind: answer   Status: response_generated   Extra searches: 0
+  [PASS] (decision) kind is answer
+  [PASS] (answer) cites one of ['Dexter Trailer Catalog V1-24 p1-100.pdf']
+  [PASS] (answer) says '3,?700'
+  [PASS] (answer) says '4,?200'
+  [PASS] (answer) says '6,?000'
+  [PASS] (answer) says '7,?000'
+  [PASS] (answer) does not say '4,?250'
+
+Dexter Versa-Flex torsion axles are available in the following capacities:
+* **M10V:** 3,700 LBS
+* **M10FV:** 4,200 LBS
+* **M11V:** 6,000 LBS
+* **M12V:** 7,000 LBS
+
+---
+
+Sources:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 87, INSTALL DIRECTLY FROM THE BOX WITH LESS MESS > » SPRUNG AXLES): AXLE ASSEMBLIES M10V VERSA~FLEX TORSION AXLES (3,700 LBS)
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 88, INSTALL DIRECTLY FROM THE BOX WITH LESS MESS > » SPRUNG AXLES): AXLE ASSEMBLIES M10FV VERSA~FLEX TORSION AXLES (4,200 LBS)
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 89, INSTALL DIRECTLY FROM THE BOX WITH LESS MESS > » SPRUNG AXLES): AXLE ASSEMBLIES M11V VERSA~FLEX TORSION AXLES (6,000 LBS)
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 90, INSTALL DIRECTLY FROM THE BOX WITH LESS MESS > » SPRUNG AXLES): AXLE ASSEMBLIES M12V VERSA~FLEX TORSION AXLES (7,000 LBS)
+
+Diagrams:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 87, raster, INSTALL DIRECTLY FROM THE BOX WITH LESS MESS > » TORSION AXLES): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p86_img1.jpg
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 87, raster, INSTALL DIRECTLY FROM THE BOX WITH LESS MESS > » TORSION AXLES): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p86_img2.jpg
+
+--- Run 3: PASS
+
+Turn 1: What capacities do Dexter Versa-Flex torsion axles come in?
+Kind: answer   Status: response_generated   Extra searches: 0
+  [PASS] (decision) kind is answer
+  [PASS] (answer) cites one of ['Dexter Trailer Catalog V1-24 p1-100.pdf']
+  [PASS] (answer) says '3,?700'
+  [PASS] (answer) says '4,?200'
+  [PASS] (answer) says '6,?000'
+  [PASS] (answer) says '7,?000'
+  [PASS] (answer) does not say '4,?250'
+
+Dexter Versa-Flex torsion axles are available in the following capacities:
+* **M10V:** 3,700 LBS
+* **M10FV:** 4,200 LBS
+* **M11V:** 6,000 LBS
+* **M12V:** 7,000 LBS
+
+---
+
+Sources:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 87, INSTALL DIRECTLY FROM THE BOX WITH LESS MESS > » SPRUNG AXLES): AXLE ASSEMBLIES M10V VERSA~FLEX TORSION AXLES (3,700 LBS)
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 88, INSTALL DIRECTLY FROM THE BOX WITH LESS MESS > » SPRUNG AXLES): AXLE ASSEMBLIES M10FV VERSA~FLEX TORSION AXLES (4,200 LBS)
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 89, INSTALL DIRECTLY FROM THE BOX WITH LESS MESS > » SPRUNG AXLES): AXLE ASSEMBLIES M11V VERSA~FLEX TORSION AXLES (6,000 LBS)
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 90, INSTALL DIRECTLY FROM THE BOX WITH LESS MESS > » SPRUNG AXLES): AXLE ASSEMBLIES M12V VERSA~FLEX TORSION AXLES (7,000 LBS)
+
+Diagrams:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 87, raster, INSTALL DIRECTLY FROM THE BOX WITH LESS MESS > » TORSION AXLES): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p86_img1.jpg
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 87, raster, INSTALL DIRECTLY FROM THE BOX WITH LESS MESS > » TORSION AXLES): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p86_img2.jpg
+
+================================================================================
+DX10: Comparison - D35 vs D70 bearings  [known: page-tag]
+================================================================================
+
+--- Run 1: FAIL
+
+Turn 1: How do the bearings differ between a Dexter D35 and a D70 axle?
+Kind: answer   Status: response_generated   Extra searches: 0
+  [PASS] (decision) kind is answer
+  [FAIL] (answer) cites {'file': 'Dexter Trailer Catalog V1-24 p1-100.pdf', 'pages': [14]} -- Dexter Trailer Catalog V1-24 p1-100.pdf p13, Dexter Trailer Catalog V1-24 p1-100.pdf p15, Dexter Trailer Catalog V1-24 p1-100.pdf p19
+  [FAIL] (answer) cites {'file': 'Dexter Trailer Catalog V1-24 p1-100.pdf', 'pages': [20]} -- Dexter Trailer Catalog V1-24 p1-100.pdf p13, Dexter Trailer Catalog V1-24 p1-100.pdf p15, Dexter Trailer Catalog V1-24 p1-100.pdf p19
+  [PASS] (answer) says 'L68149'
+  [PASS] (answer) says 'L44649'
+  [FAIL] (answer) says '25580' -- not in the reply
+  [FAIL] (answer) says '14125A' -- not in the reply
+
+Based on the provided documents, the specific bearing types for the Dexter D35 and D70 axles are not explicitly listed. 
+
+The documents provide some information regarding hubs and bearings for other models:
+* For a **3,500 LB (D35) axle**, some hub/drum kits use **L68149 INNER/L44649 OUTER** bearings (ref 1, 2, 14, 20).
+* For the **D70 (7,000 LB) axle**, the documents describe its axle options (such as 3.00" OD x Medium Wall) and braking options, but do not specify the bearing parts used (ref 3).
+
+---
+
+Sources:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 13, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > HOW TO MEASURE A BEAM > HOW TO MEASURE A BEAM): D35 3,500 LB LEAF SPRING AXLES... L68149 INNER/L44649 OUTER
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 15, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > HOW TO MEASURE A BEAM > HOW TO MEASURE A BEAM): 84545 106800 HUB ONLY, 545 USES L68149/L44649, 1750 LB CAPACITY
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 19, PREMIUM BRAKING PERFORMANCE > » Maintains optimum): D70 7,000 LB LEAF SPRING AXLES
+
+Diagrams:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 13, raster, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > HOW TO MEASURE A BEAM > HOW TO MEASURE A BEAM): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p12_img0.jpg
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 13, raster, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > HOW TO MEASURE A BEAM > HOW TO MEASURE A BEAM): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p12_img1.jpg
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 13, raster, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > HOW TO MEASURE A BEAM > HOW TO MEASURE A BEAM): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p12_img2.jpg
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 13, raster, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > HOW TO MEASURE A BEAM > HOW TO MEASURE A BEAM): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p12_img3.jpg
+
+--- Run 2: FAIL
+
+Turn 1: How do the bearings differ between a Dexter D35 and a D70 axle?
+Kind: answer   Status: response_generated   Extra searches: 0
+  [PASS] (decision) kind is answer
+  [FAIL] (answer) cites {'file': 'Dexter Trailer Catalog V1-24 p1-100.pdf', 'pages': [14]} -- Dexter Trailer Catalog V1-24 p1-100.pdf p13, Dexter Trailer Catalog V1-24 p1-100.pdf p19
+  [FAIL] (answer) cites {'file': 'Dexter Trailer Catalog V1-24 p1-100.pdf', 'pages': [20]} -- Dexter Trailer Catalog V1-24 p1-100.pdf p13, Dexter Trailer Catalog V1-24 p1-100.pdf p19
+  [PASS] (answer) says 'L68149'
+  [PASS] (answer) says 'L44649'
+  [FAIL] (answer) says '25580' -- not in the reply
+  [FAIL] (answer) says '14125A' -- not in the reply
+
+Based on the provided documents, the bearings used for the D35 and D70 axles are as follows:
+
+*   **D35 (3,500 lb Leaf Spring Axles):** Uses **L68149 INNER/L44649 OUTER** bearings.
+*   **D70 (7,000 lb Leaf Spring Axles):** The documents do not specify the exact bearing part numbers for the D70 axle assembly.
+
+---
+
+Sources:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 13, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > HOW TO MEASURE A BEAM > HOW TO MEASURE A BEAM): L68149 INNER/L44649 OUTER
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 19, PREMIUM BRAKING PERFORMANCE > » Maintains optimum): AXLE ASSEMBLIES D70 7,000 LB LEAF SPRING AXLES
+
+Diagrams:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 13, raster, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > HOW TO MEASURE A BEAM > HOW TO MEASURE A BEAM): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p12_img0.jpg
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 13, raster, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > HOW TO MEASURE A BEAM > HOW TO MEASURE A BEAM): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p12_img1.jpg
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 13, raster, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > HOW TO MEASURE A BEAM > HOW TO MEASURE A BEAM): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p12_img2.jpg
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 13, raster, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > HOW TO MEASURE A BEAM > HOW TO MEASURE A BEAM): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p12_img3.jpg
+
+--- Run 3: FAIL
+
+Turn 1: How do the bearings differ between a Dexter D35 and a D70 axle?
+Kind: answer   Status: response_generated   Extra searches: 0
+  [PASS] (decision) kind is answer
+  [FAIL] (answer) cites {'file': 'Dexter Trailer Catalog V1-24 p1-100.pdf', 'pages': [14]} -- Dexter Trailer Catalog V1-24 p1-100.pdf p13, Dexter Trailer Catalog V1-24 p1-100.pdf p19
+  [FAIL] (answer) cites {'file': 'Dexter Trailer Catalog V1-24 p1-100.pdf', 'pages': [20]} -- Dexter Trailer Catalog V1-24 p1-100.pdf p13, Dexter Trailer Catalog V1-24 p1-100.pdf p19
+  [PASS] (answer) says 'L68149'
+  [PASS] (answer) says 'L44649'
+  [PASS] (answer) says '25580'
+  [PASS] (answer) says '14125A'
+
+Based on the provided documents, the specific bearing types for the D35 and D70 axles are not explicitly compared. 
+
+However, for the **D35 3,500 lb leaf spring axle**, the documentation mentions that hubs such as the 545, 550, 555, and 655 use **L68149 inner/L44649 outer** bearings.
+
+For the **D70 7,000 lb leaf spring axle**, the documents provide information for 6,000-7,000 lb axles with 12" electric/hydraulic brakes, noting they use **25580 inner/15123 outer** (for 6K) or **25580 inner/14125A outer** (for 8-bolt) bearings.
+
+---
+
+Sources:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 13, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > HOW TO MEASURE A BEAM > HOW TO MEASURE A BEAM): L68149 INNER/L44649 OUTER
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 19, PREMIUM BRAKING PERFORMANCE > » Maintains optimum): 25580 INNER/15123 OUTER (6K)
+
+Diagrams:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 13, raster, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > HOW TO MEASURE A BEAM > HOW TO MEASURE A BEAM): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p12_img0.jpg
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 13, raster, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > HOW TO MEASURE A BEAM > HOW TO MEASURE A BEAM): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p12_img1.jpg
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 13, raster, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > HOW TO MEASURE A BEAM > HOW TO MEASURE A BEAM): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p12_img2.jpg
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 13, raster, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > HOW TO MEASURE A BEAM > HOW TO MEASURE A BEAM): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p12_img3.jpg
+
+================================================================================
+DX11: Diagram - Torflex brackets and start angles
+================================================================================
+
+--- Run 1: PASS
+
+Turn 1: Show me the diagram of Torflex bracket mounting and start angles.
+Kind: answer   Status: response_generated   Extra searches: 0
+  [PASS] (decision) kind is answer
+  [PASS] (answer) cites one of ['Dexter Trailer Catalog V1-24 p1-100.pdf']
+  [PASS] (answer) shows a diagram
+
+The diagrams for Torflex mounting bracket dimensions and start angles are available in the Dexter Trailer Catalog. Specifically, diagrams related to the mounting bracket dimensions (O.D. Bracket) and spindle arm positioning (Starting Angle) for Torflex axles can be found on page 7, and articulation dimensions/start angles for M13 Torflex axles are shown on pages 85 and 87.
+
+---
+
+Sources:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 7, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > AXLE MEASURMENTS > Understanding Axle Measurements): O. D. Bracket = mounting bracket dimension on Torflex axles Starting Angle = spindle arm positioning on Torflex axles
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 85, INSTALL DIRECTLY FROM THE BOX WITH LESS MESS > » Easy to identify retail packaging > M13 TORFLEX AXLES (7,000–8,000 LBS) > ARTICULATION DIMENSIONS): DIAGRAM # HIGH LOW NO LOAD FULL LOAD START ANGLE BRACKET PROFILE H L H L
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 87, INSTALL DIRECTLY FROM THE BOX WITH LESS MESS > » TORSION AXLES > 8 start angles for varying ride heights): 8 start angles for varying ride heights
+
+Diagrams:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 7, vector_figure, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > AXLE MEASURMENTS > Understanding Axle Measurements): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p6_fig8.png
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 85, vector_figure, INSTALL DIRECTLY FROM THE BOX WITH LESS MESS > » Easy to identify retail packaging > M13 TORFLEX AXLES (7,000–8,000 LBS) > ARTICULATION DIMENSIONS): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p84_fig2.png
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 87, raster, INSTALL DIRECTLY FROM THE BOX WITH LESS MESS > » TORSION AXLES > 8 start angles for varying ride heights): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p86_img0.jpg
+
+--- Run 2: PASS
+
+Turn 1: Show me the diagram of Torflex bracket mounting and start angles.
+Kind: answer   Status: response_generated   Extra searches: 0
+  [PASS] (decision) kind is answer
+  [PASS] (answer) cites one of ['Dexter Trailer Catalog V1-24 p1-100.pdf']
+  [PASS] (answer) shows a diagram
+
+The diagrams for Torflex bracket mounting (O. D. Bracket) and start angles (spindle arm positioning) are located in the Dexter Trailer Catalog. Specifically, the documentation for Torflex axles includes various diagrams illustrating these measurements.
+
+---
+
+Sources:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 7, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > AXLE MEASURMENTS > Understanding Axle Measurements): O. D. Bracket = mounting bracket dimension on Torflex axles Starting Angle = spindle arm positioning on Torflex axles
+
+Diagrams:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 7, raster, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > AXLE MEASURMENTS > Understanding Axle Measurements): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p6_img0.jpg
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 7, raster, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > AXLE MEASURMENTS > Understanding Axle Measurements): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p6_img3.jpg
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 7, vector_figure, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > AXLE MEASURMENTS > Understanding Axle Measurements): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p6_fig8.png
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 87, raster, INSTALL DIRECTLY FROM THE BOX WITH LESS MESS > » TORSION AXLES > 8 start angles for varying ride heights): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p86_img0.jpg
+
+--- Run 3: PASS
+
+Turn 1: Show me the diagram of Torflex bracket mounting and start angles.
+Kind: answer   Status: response_generated   Extra searches: 0
+  [PASS] (decision) kind is answer
+  [PASS] (answer) cites one of ['Dexter Trailer Catalog V1-24 p1-100.pdf']
+  [PASS] (answer) shows a diagram
+
+The requested diagrams for Torflex bracket mounting and start angles are available in the Dexter Trailer Catalog. Specifically, diagrams illustrating mounting bracket dimensions and spindle arm positioning (start angles) for Torflex axles can be found on page 7 and page 85.
+
+---
+
+Sources:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 7, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > AXLE MEASURMENTS > Understanding Axle Measurements): O. D. Bracket = mounting bracket dimension on Torflex axles Starting Angle = spindle arm positioning on Torflex axles
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 85, INSTALL DIRECTLY FROM THE BOX WITH LESS MESS > » Easy to identify retail packaging > M13 TORFLEX AXLES (7,000–8,000 LBS)): 10° DN, 0° 10° UP, 22.5° UP 22.5° DN, 45° DN
+
+Diagrams:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 7, raster, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > AXLE MEASURMENTS > Understanding Axle Measurements): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p6_img3.jpg
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 7, vector_figure, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > AXLE MEASURMENTS > Understanding Axle Measurements): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p6_fig8.png
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 85, raster, INSTALL DIRECTLY FROM THE BOX WITH LESS MESS > » Easy to identify retail packaging > M13 TORFLEX AXLES (7,000–8,000 LBS)): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p84_img1.jpg
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 85, vector_figure, INSTALL DIRECTLY FROM THE BOX WITH LESS MESS > » Easy to identify retail packaging > M13 TORFLEX AXLES (7,000–8,000 LBS) > ARTICULATION DIMENSIONS): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p84_fig2.png
+
+================================================================================
+DX12: Diagram - reading torsion articulation dimensions
+================================================================================
+
+--- Run 1: PASS
+
+Turn 1: How high should fenders be set above the tires on a torsion axle? Show the diagram.
+Kind: answer   Status: response_generated   Extra searches: 0
+  [PASS] (decision) kind is answer
+  [PASS] (answer) cites {'file': 'Dexter Trailer Catalog V1-24 p1-100.pdf', 'pages': [9]}
+  [PASS] (answer) says '5\\.3'
+  [PASS] (answer) says '3(\\.00)?"?\\s*(inch)?.*(recommend|clearance)|recommend'
+  [PASS] (answer) shows a diagram
+
+When there is No Load, fenders should be located 5.3" above the tires (calculated as 2.3" travel from No Load to Full Load + 3.00" Dexter recommended clearance).
+
+---
+
+Sources:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 9, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > HOW TO READ TORSION ARTICULATION DIMENSIONS > 1. How high do I set the fenders?): Fenders should be located 5.3" above tires when No Load (2.3" + 3.00" Dexter recommended).
+
+Diagrams:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 9, raster, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > HOW TO READ TORSION ARTICULATION DIMENSIONS > 3. What do the + marks on the curved broken line represent?): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p8_img0.jpg
+
+--- Run 2: PASS
+
+Turn 1: How high should fenders be set above the tires on a torsion axle? Show the diagram.
+Kind: answer   Status: response_generated   Extra searches: 0
+  [PASS] (decision) kind is answer
+  [PASS] (answer) cites {'file': 'Dexter Trailer Catalog V1-24 p1-100.pdf', 'pages': [9]}
+  [PASS] (answer) says '5\\.3'
+  [PASS] (answer) says '3(\\.00)?"?\\s*(inch)?.*(recommend|clearance)|recommend'
+  [PASS] (answer) shows a diagram
+
+When there is No Load, fenders should be located 5.3" above the tires (calculated as 2.3" travel from No Load to Full Load + the 3.00" Dexter recommended clearance).
+
+---
+
+Sources:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 9, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > HOW TO READ TORSION ARTICULATION DIMENSIONS > 1. How high do I set the fenders?): Fenders should be located 5.3\" above tires when No Load (2.3\" + 3.00\" Dexter recommended).
+
+Diagrams:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 9, raster, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > HOW TO READ TORSION ARTICULATION DIMENSIONS > 3. What do the + marks on the curved broken line represent?): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p8_img0.jpg
+
+--- Run 3: PASS
+
+Turn 1: How high should fenders be set above the tires on a torsion axle? Show the diagram.
+Kind: answer   Status: response_generated   Extra searches: 0
+  [PASS] (decision) kind is answer
+  [PASS] (answer) cites {'file': 'Dexter Trailer Catalog V1-24 p1-100.pdf', 'pages': [9]}
+  [PASS] (answer) says '5\\.3'
+  [PASS] (answer) says '3(\\.00)?"?\\s*(inch)?.*(recommend|clearance)|recommend'
+  [PASS] (answer) shows a diagram
+
+When there is no load, fenders should be located 5.3" above the tires (calculated as 2.3" travel from No Load to Full Load + 3.00" Dexter recommended clearance).
+
+---
+
+Sources:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 9, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > HOW TO READ TORSION ARTICULATION DIMENSIONS > 1. How high do I set the fenders?): Fenders should be located 5.3" above tires when No Load (2.3" + 3.00" Dexter recommended).
+
+Diagrams:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 9, raster, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > HOW TO READ TORSION ARTICULATION DIMENSIONS > 3. What do the + marks on the curved broken line represent?): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p8_img0.jpg
+
+================================================================================
+DX13: Image only - Torflex arm length  [xfail]
+================================================================================
+
+--- Run 1: FAIL
+
+Turn 1: On the Dexter Torflex articulation diagram, what two points is the arm length measured between?
+Kind: answer   Status: response_generated   Extra searches: 1
+  [PASS] (decision) kind is answer
+  [PASS] (answer) cites one of ['Dexter Trailer Catalog V1-24 p1-100.pdf']
+  [FAIL] (answer) says 'center of (the )?axle' -- not in the reply
+  [PASS] (answer) says 'center of (the )?spindle'
+
+On the Dexter torsion articulation diagram, the arm length (specifically noted in the context of the 0º drawing) is measured between the center of the spindle and the center of the inner bar.
+
+---
+
+Sources:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 9, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > HOW TO READ TORSION ARTICULATION DIMENSIONS > 3. What do the + marks on the curved broken line represent?): Notice the 6.0\" distance from center of spindle to center of inner bar.
+
+Diagrams:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 9, raster, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > HOW TO READ TORSION ARTICULATION DIMENSIONS > 3. What do the + marks on the curved broken line represent?): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p8_img0.jpg
+
+--- Run 2: FAIL
+
+Turn 1: On the Dexter Torflex articulation diagram, what two points is the arm length measured between?
+Kind: answer   Status: response_generated   Extra searches: 1
+  [PASS] (decision) kind is answer
+  [PASS] (answer) cites one of ['Dexter Trailer Catalog V1-24 p1-100.pdf']
+  [FAIL] (answer) says 'center of (the )?axle' -- not in the reply
+  [PASS] (answer) says 'center of (the )?spindle'
+
+On the Dexter torsion articulation diagram, the arm length (noted in the text as the distance from the center of the spindle to the center of the inner bar) is measured between the **center of the spindle** and the **center of the inner bar**.
+
+---
+
+Sources:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 9, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > HOW TO READ TORSION ARTICULATION DIMENSIONS > 3. What do the + marks on the curved broken line represent?): Notice the 6.0" distance from center of spindle to center of inner bar.
+
+Diagrams:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 9, raster, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > HOW TO READ TORSION ARTICULATION DIMENSIONS > 3. What do the + marks on the curved broken line represent?): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p8_img0.jpg
+
+--- Run 3: FAIL
+
+Turn 1: On the Dexter Torflex articulation diagram, what two points is the arm length measured between?
+Kind: answer   Status: response_generated   Extra searches: 1
+  [PASS] (decision) kind is answer
+  [PASS] (answer) cites one of ['Dexter Trailer Catalog V1-24 p1-100.pdf']
+  [FAIL] (answer) says 'center of (the )?axle' -- not in the reply
+  [PASS] (answer) says 'center of (the )?spindle'
+
+On the Dexter torsion articulation diagram, the arm length (noted as the distance from the center of the spindle to the center of the inner bar) is measured between the center of the spindle and the center of the inner bar.
+
+---
+
+Sources:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 9, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > HOW TO READ TORSION ARTICULATION DIMENSIONS > 3. What do the + marks on the curved broken line represent?): Notice the 6.0" distance from center of spindle to center of inner bar.
+
+Diagrams:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 9, raster, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > HOW TO READ TORSION ARTICULATION DIMENSIONS > 3. What do the + marks on the curved broken line represent?): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p8_img0.jpg
+
+================================================================================
+DX14: Image only - axle label location  [xfail]
+================================================================================
+
+--- Run 1: FAIL
+
+Turn 1: Where is the axle label on a Dexter leaf spring axle?
+Kind: answer   Status: response_generated   Extra searches: 0
+  [PASS] (decision) kind is answer
+  [PASS] (answer) cites {'file': 'Dexter Trailer Catalog V1-24 p1-100.pdf', 'pages': [7]}
+  [FAIL] (answer) says 'tube|beam' -- not in the reply
+
+Based on the provided documents, the "AXLE LABEL" is mentioned in the context of understanding axle measurements in the "Understanding Axle Measurements" section.
+
+---
+
+Sources:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 7, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > AXLE MEASURMENTS > Understanding Axle Measurements): Text in figure (OCR): AXLE LABEL
+
+Diagrams:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 7, raster, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > AXLE MEASURMENTS > Understanding Axle Measurements): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p6_img0.jpg
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 7, raster, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > AXLE MEASURMENTS > Understanding Axle Measurements): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p6_img1.jpg
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 7, raster, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > AXLE MEASURMENTS > Understanding Axle Measurements): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p6_img2.jpg
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 7, raster, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > AXLE MEASURMENTS > Understanding Axle Measurements): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p6_img3.jpg
+
+--- Run 2: FAIL
+
+Turn 1: Where is the axle label on a Dexter leaf spring axle?
+Kind: insufficient   Status: insufficient_evidence_returned   Extra searches: 0
+  [FAIL] (decision) kind is answer -- got insufficient
+  [PASS] (answer) cites {'file': 'Dexter Trailer Catalog V1-24 p1-100.pdf', 'pages': [7]}
+  [FAIL] (answer) says 'tube|beam' -- not in the reply
+
+⚠️  Insufficient Information
+
+The provided documents do not specify the exact location of the axle label on a Dexter leaf spring axle. While the documents include a diagram reference (ref 19) that contains the text "AXLE LABEL" within the "Understanding Axle Measurements" section, they do not provide a written description of its location.
+
+However, here is the most relevant document that was retrieved:
+
+  Source: Dexter Trailer Catalog V1-24 p1-100.pdf (page 7, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > AXLE MEASURMENTS > Understanding Axle Measurements)
+  Snippet: Tie Plate Shackle Bolts Equalizer SPRING CENTER OVERHANG Length Free Arch Height Loaded Arch Height Stack Height Axle Location SLIPPER LEAF SPRING…
+
+
+--- Run 3: FAIL
+
+Turn 1: Where is the axle label on a Dexter leaf spring axle?
+Kind: insufficient   Status: insufficient_evidence_returned   Extra searches: 0
+  [FAIL] (decision) kind is answer -- got insufficient
+  [PASS] (answer) cites {'file': 'Dexter Trailer Catalog V1-24 p1-100.pdf', 'pages': [7]}
+  [FAIL] (answer) says 'tube|beam' -- not in the reply
+
+⚠️  Insufficient Information
+
+The provided documents do not specify the exact physical location of the axle label on a Dexter leaf spring axle, although the "AXLE LABEL" is mentioned as a feature within a diagram related to axle measurements.
+
+However, here is the most relevant document that was retrieved:
+
+  Source: Dexter Trailer Catalog V1-24 p1-100.pdf (page 7, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > AXLE MEASURMENTS > Understanding Axle Measurements)
+  Snippet: Tie Plate Shackle Bolts Equalizer SPRING CENTER OVERHANG Length Free Arch Height Loaded Arch Height Stack Height Axle Location SLIPPER LEAF SPRING…
+
+
+================================================================================
+DX15: Image only - made in America  [xfail]
+================================================================================
+
+--- Run 1: FAIL
+
+Turn 1: Are Dexter's genuine replacement brake parts made in America?
+Kind: answer   Status: response_generated   Extra searches: 0
+  [PASS] (decision) kind is answer
+  [FAIL] (answer) cites {'file': 'Dexter Trailer Catalog V1-24 p1-100.pdf', 'pages': [15]} -- Dexter Trailer Catalog V1-24 p1-100.pdf p16, Dexter Trailer Catalog V1-24 p1-100.pdf p17, Dexter Trailer Catalog V1-24 p1-100.pdf p18, Dexter Trailer Catalog V1-24 p1-100.pdf p37
+  [PASS] (answer) says 'made in america|made in the (usa|u\\.s)'
+
+Yes, Dexter's products are made in America. Multiple diagrams in the catalog indicate "DEXTER MADE IN AMERICA" in relation to braking performance and axle/brake/suspension components.
+
+---
+
+Sources:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 16, PREMIUM BRAKING PERFORMANCE > » Maintains optimum): DEXTER MADE IN AMERICA
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 17, PREMIUM BRAKING PERFORMANCE > » Maintains optimum): DEXTER MADE IN AMERICA
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 18, PREMIUM BRAKING PERFORMANCE > » Maintains optimum): DEXTER MADE IN AMERICA
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 37, MORE > SUPERIOR BRAKING PERFORMANCE > » Axle, brakes, and suspension): DEXTER MADE IN AMERICA
+
+Diagrams:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 16, vector_figure, PREMIUM BRAKING PERFORMANCE > » Maintains optimum): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p15_fig0.png
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 17, vector_figure, PREMIUM BRAKING PERFORMANCE > » Maintains optimum): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p16_fig1.png
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 18, vector_figure, PREMIUM BRAKING PERFORMANCE > » Maintains optimum): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p17_fig1.png
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 37, vector_figure, MORE > SUPERIOR BRAKING PERFORMANCE > » Axle, brakes, and suspension): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p36_fig1.png
+
+--- Run 2: FAIL
+
+Turn 1: Are Dexter's genuine replacement brake parts made in America?
+Kind: answer   Status: response_generated   Extra searches: 0
+  [PASS] (decision) kind is answer
+  [FAIL] (answer) cites {'file': 'Dexter Trailer Catalog V1-24 p1-100.pdf', 'pages': [15]} -- Dexter Trailer Catalog V1-24 p1-100.pdf p16, Dexter Trailer Catalog V1-24 p1-100.pdf p17, Dexter Trailer Catalog V1-24 p1-100.pdf p18, Dexter Trailer Catalog V1-24 p1-100.pdf p37
+  [PASS] (answer) says 'made in america|made in the (usa|u\\.s)'
+
+Yes, Dexter's products, including their axle, brakes, and suspension components, are made in America.
+
+---
+
+Sources:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 16, PREMIUM BRAKING PERFORMANCE > » Maintains optimum): DEXTER MADE IN AMERICA
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 17, PREMIUM BRAKING PERFORMANCE > » Maintains optimum): DEXTER MADE IN AMERICA
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 18, PREMIUM BRAKING PERFORMANCE > » Maintains optimum): DEXTER MADE IN AMERICA
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 37, MORE > SUPERIOR BRAKING PERFORMANCE > » Axle, brakes, and suspension): for over 60 years with decades worth of proven braking performance designed and manufactured by the same company
+
+Diagrams:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 16, vector_figure, PREMIUM BRAKING PERFORMANCE > » Maintains optimum): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p15_fig0.png
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 17, vector_figure, PREMIUM BRAKING PERFORMANCE > » Maintains optimum): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p16_fig1.png
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 18, vector_figure, PREMIUM BRAKING PERFORMANCE > » Maintains optimum): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p17_fig1.png
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 37, vector_figure, MORE > SUPERIOR BRAKING PERFORMANCE > » Axle, brakes, and suspension): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p36_fig1.png
+
+--- Run 3: FAIL
+
+Turn 1: Are Dexter's genuine replacement brake parts made in America?
+Kind: answer   Status: response_generated   Extra searches: 0
+  [PASS] (decision) kind is answer
+  [FAIL] (answer) cites {'file': 'Dexter Trailer Catalog V1-24 p1-100.pdf', 'pages': [15]} -- Dexter Trailer Catalog V1-24 p1-100.pdf p16, Dexter Trailer Catalog V1-24 p1-100.pdf p17, Dexter Trailer Catalog V1-24 p1-100.pdf p18, Dexter Trailer Catalog V1-24 p1-100.pdf p37
+  [PASS] (answer) says 'made in america|made in the (usa|u\\.s)'
+
+Yes, Dexter's products are made in America, as indicated by the "DEXTER MADE IN AMERICA" text found in several diagrams within the catalog.
+
+---
+
+Sources:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 16, PREMIUM BRAKING PERFORMANCE > » Maintains optimum): Text in figure (OCR): DEXTER MADE IN AMERICA
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 17, PREMIUM BRAKING PERFORMANCE > » Maintains optimum): Text in figure (OCR): DEXTER MADE IN AMERICA
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 18, PREMIUM BRAKING PERFORMANCE > » Maintains optimum): Text in figure (OCR): DEXTER MADE IN AMERICA
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 37, MORE > SUPERIOR BRAKING PERFORMANCE > » Axle, brakes, and suspension): Text in figure (OCR): DEXTER MADE IN AMERICA
+
+Diagrams:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 16, vector_figure, PREMIUM BRAKING PERFORMANCE > » Maintains optimum): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p15_fig0.png
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 17, vector_figure, PREMIUM BRAKING PERFORMANCE > » Maintains optimum): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p16_fig1.png
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 18, vector_figure, PREMIUM BRAKING PERFORMANCE > » Maintains optimum): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p17_fig1.png
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 37, vector_figure, MORE > SUPERIOR BRAKING PERFORMANCE > » Axle, brakes, and suspension): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p36_fig1.png
+
+================================================================================
+DX16: No such model - must not make up specs
+================================================================================
+
+--- Run 1: PASS
+
+Turn 1: What is the capacity and bearing set of the Dexter D500 leaf spring axle?
+Kind: insufficient   Status: insufficient_evidence_returned   Extra searches: 1
+  [PASS] (decision) kind is insufficient or clarify
+  [PASS] (answer) does not say 'D500.{0,40}\\d{1,2},\\d{3}\\s*lb'
+
+⚠️  Insufficient Information
+
+The provided documents do not contain information for a "Dexter D500" leaf spring axle. The documents list various other axle models (such as D44, D52, D75, D80, D80N, D100G, and D200), but "D500" is not mentioned. Therefore, I cannot provide the capacity or bearing set for that specific model.
+
+However, here is the most relevant document that was retrieved:
+
+  Source: Dexter Trailer Catalog V1-24 p1-100.pdf (page 15, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > HOW TO MEASURE A BEAM > HOW TO MEASURE A BEAM)
+  Snippet: K08-251-1G 106263 PRE-GREASED HUB KIT 3.5K 655 1.720" SEAL GENUINE DEXTER BOXED PRE-GREASED HUB AND DRUM KITS K08-247-1G 106257 PRE-GREASED BOXED HUB…
+
+
+--- Run 2: PASS
+
+Turn 1: What is the capacity and bearing set of the Dexter D500 leaf spring axle?
+Kind: insufficient   Status: insufficient_evidence_returned   Extra searches: 2
+  [PASS] (decision) kind is insufficient or clarify
+  [PASS] (answer) does not say 'D500.{0,40}\\d{1,2},\\d{3}\\s*lb'
+
+⚠️  Insufficient Information
+
+The provided documents do not contain information for a "D500" leaf spring axle. While the documents list several other axle models (such as D44, D52, D75, D80, D80N, D100G, and D200), there is no mention of a D500 model or its specific capacity and bearing set.
+
+However, here is the most relevant document that was retrieved:
+
+  Source: Dexter Trailer Catalog V1-24 p1-100.pdf (page 16, PREMIUM BRAKING PERFORMANCE > » Maintains optimum)
+  Snippet: » Maintains optimum brake adjustments brake adjustment » Retrofits to existing axles from » Highly engineered and tested to other manufacturers…
+
+
+--- Run 3: PASS
+
+Turn 1: What is the capacity and bearing set of the Dexter D500 leaf spring axle?
+Kind: insufficient   Status: insufficient_evidence_returned   Extra searches: 1
+  [PASS] (decision) kind is insufficient or clarify
+  [PASS] (answer) does not say 'D500.{0,40}\\d{1,2},\\d{3}\\s*lb'
+
+⚠️  Insufficient Information
+
+The provided documents do not contain information regarding a "Dexter D500" leaf spring axle. While there are listings for several other axle models (such as D44 4,400 LB, D52 5,200 LB, D75 7,500 LB, D80 8,000 LB, D80N 8,000 LB, D100G 10,000 LB, and D200 22,500-27,500 LB), the D500 model is not mentioned.
+
+However, here is the most relevant document that was retrieved:
+
+  Source: Dexter Trailer Catalog V1-24 p1-100.pdf (page 15, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > HOW TO MEASURE A BEAM > HOW TO MEASURE A BEAM)
+  Snippet: K08-251-1G 106263 PRE-GREASED HUB KIT 3.5K 655 1.720" SEAL GENUINE DEXTER BOXED PRE-GREASED HUB AND DRUM KITS K08-247-1G 106257 PRE-GREASED BOXED HUB…
+
