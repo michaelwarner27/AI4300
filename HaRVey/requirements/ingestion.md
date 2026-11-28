@@ -125,6 +125,8 @@ PDF, image and video files
 - Tables of contents (Docling label `document_index`) are skipped
 - A table spanning several regions (several `prov` entries) uses the first for page and bbox. This is logged, and cross-page merging is not attempted
 - **Cache:** `DoclingConverter` runs one conversion per document and saves the `DoclingDocument` as JSON in `DOCLING_CACHE_DIR`, named `{file_hash}_docling{version}-tables-{mode}-noocr.json`. Later runs reload it, so ACCURATE mode (several seconds per page on CPU) is paid once per document
+- **Timeout:** a conversion that runs past `DOCLING_DOCUMENT_TIMEOUT` (600 s) stops with a partial result, so a pathological PDF cannot hang the pipeline. The partial result is used, but it is logged and **not cached**, so the next re-ingest of that document tries again in full
+- **Step times:** every pipeline step logs its duration, and `ingestion_main.py` prints a step-time table in its summary (`STEP_SECONDS` in `src/ingestion/graph.py`)
 - **Fallback:** if Docling fails on a document, its tables come from pdfplumber. The failure is logged and added to `state.errors`, and the document is stored under the pdfplumber `parser_version`, so the next run retries Docling
 - The junk filter (≥2 rows, ≥2 columns, ≥6 filled cells, ≥60% filled) applies to both extractors. `parse_documents` logs how many Docling tables it drops
 - `tests/compare_tables.py` compares the two extractors per PDF: table counts, section paths of matching tables and heading changes. `--markdown` prints both extractors' tables
@@ -467,6 +469,7 @@ TABLE_EXTRACTOR=docling                   # docling (TableFormer) or pdfplumber
 TABLE_STRUCTURE_MODE=accurate             # Docling TableFormer mode: accurate or fast
 TABLE_CHUNK_SIZE=2500                     # Max chars per table chunk (0 = CHUNK_SIZE)
 DOCLING_CACHE_DIR=./.docling_cache        # Cached Docling conversions (by file hash + settings)
+DOCLING_DOCUMENT_TIMEOUT=600              # Seconds per Docling conversion (0 = no limit)
 
 # OCR (scanned pages only)
 ENABLE_OCR=true                           # OCR pages with images and (almost) no text layer

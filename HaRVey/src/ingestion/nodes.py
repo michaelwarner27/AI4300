@@ -222,6 +222,7 @@ def parse_documents(state: IngestionState) -> dict[str, Any]:
                 cache_dir=state.config.docling_cache_dir,
                 table_mode=state.config.table_structure_mode,
                 ocr_engine=state.config.ocr_engine,
+                document_timeout=state.config.docling_document_timeout,
             )
         except (ImportError, ValueError) as e:
             logger.warning(f"Docling unavailable (tables use pdfplumber, no OCR): {e}")

@@ -34,7 +34,15 @@ def print_summary(state: IngestionState) -> None:
             print(f"  - {error}")
     else:
         print("\nNo errors encountered")
-    
+
+    from src.ingestion.graph import STEP_SECONDS
+    if STEP_SECONDS:
+        print("\nStep times:")
+        for name, seconds in STEP_SECONDS.items():
+            print(f"  {name:22} {seconds / 60:6.1f} min  ({seconds:.0f}s)")
+        total = sum(STEP_SECONDS.values())
+        print(f"  {'total':22} {total / 60:6.1f} min  ({total:.0f}s)")
+
     print("=" * 60)
 
 

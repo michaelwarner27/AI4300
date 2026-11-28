@@ -41,6 +41,7 @@ class IngestionConfig:
     table_structure_mode: str = "accurate"  # Docling TableFormer mode: "accurate" or "fast"
     table_chunk_size: int = 2500  # max characters per table chunk; 0 = use chunk_size
     docling_cache_dir: str = "./.docling_cache"  # converted Docling documents, by file hash
+    docling_document_timeout: float = 600.0  # seconds per Docling conversion; 0 = no limit
 
     # OCR for scanned pages (Docling OCR conversion; only documents with scanned pages)
     enable_ocr: bool = True
@@ -122,6 +123,7 @@ def load_config(env_file: str | None = None) -> IngestionConfig:
         "TABLE_STRUCTURE_MODE": ("TABLE_STRUCTURE_MODE", "accurate"),
         "TABLE_CHUNK_SIZE": ("TABLE_CHUNK_SIZE", "2500"),
         "DOCLING_CACHE_DIR": ("DOCLING_CACHE_DIR", "./.docling_cache"),
+        "DOCLING_DOCUMENT_TIMEOUT": ("DOCLING_DOCUMENT_TIMEOUT", "600"),
         "ENABLE_OCR": ("ENABLE_OCR", "true"),
         "OCR_ENGINE": ("OCR_ENGINE", "rapidocr"),
         "OCR_MIN_TEXT_CHARS": ("OCR_MIN_TEXT_CHARS", "20"),
@@ -167,6 +169,7 @@ def load_config(env_file: str | None = None) -> IngestionConfig:
     config_values["EMBEDDING_RETRY_BACKOFF_BASE"] = float(config_values["EMBEDDING_RETRY_BACKOFF_BASE"])
     config_values["TABLE_CHUNK_SIZE"] = int(config_values["TABLE_CHUNK_SIZE"] or 0)
     config_values["OCR_MIN_TEXT_CHARS"] = int(config_values["OCR_MIN_TEXT_CHARS"])
+    config_values["DOCLING_DOCUMENT_TIMEOUT"] = float(config_values["DOCLING_DOCUMENT_TIMEOUT"])
     config_values["ENABLE_OCR"] = config_values["ENABLE_OCR"].lower() == "true"
     config_values["OCR_ON_TEXTREPAIR_FAILURE"] = config_values["OCR_ON_TEXTREPAIR_FAILURE"].lower() == "true"
     config_values["ENABLE_FIGURE_OCR"] = config_values["ENABLE_FIGURE_OCR"].lower() == "true"
@@ -212,6 +215,7 @@ def load_config(env_file: str | None = None) -> IngestionConfig:
         table_structure_mode=config_values["TABLE_STRUCTURE_MODE"],
         table_chunk_size=config_values["TABLE_CHUNK_SIZE"],
         docling_cache_dir=config_values["DOCLING_CACHE_DIR"],
+        docling_document_timeout=config_values["DOCLING_DOCUMENT_TIMEOUT"],
         enable_ocr=config_values["ENABLE_OCR"],
         ocr_engine=config_values["OCR_ENGINE"],
         ocr_min_text_chars=config_values["OCR_MIN_TEXT_CHARS"],

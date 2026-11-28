@@ -1501,6 +1501,7 @@ class DoclingConverter:
 
     def __init__(
         self, cache_dir: Path | str = "./.docling_cache", table_mode: str = "accurate", ocr_engine: str = "rapidocr",
+        document_timeout: float = 600.0,
     ) -> None:
         if importlib.util.find_spec("docling") is None:
             raise ImportError("docling is not installed. Install it with: pip install docling")
@@ -1511,6 +1512,7 @@ class DoclingConverter:
         self.cache_dir = Path(cache_dir)
         self.table_mode = table_mode
         self.ocr_engine = ocr_engine
+        self.document_timeout = document_timeout  # seconds; 0 = no limit
         self._converters: dict[str, Any] = {}  # by settings key, built on first use (loads the models)
         self.cache_hits = 0
         self.conversions = 0
@@ -1559,6 +1561,9 @@ class DoclingConverter:
             TableFormerMode.ACCURATE if self.table_mode == "accurate" else TableFormerMode.FAST
         )
         options.table_structure_options.do_cell_matching = True
+        if self.document_timeout and self.document_timeout > 0:
+            # A pathological PDF must not hang the pipeline: Docling stops and returns a partial result
+            options.document_timeout = self.document_timeout
         if do_ocr:
             options.ocr_options = self._ocr_options(full_page_ocr)
         return DocumentConverter(format_options={InputFormat.PDF: PdfFormatOption(pipeline_options=options)})
@@ -1603,10 +1608,15 @@ class DoclingConverter:
             self.ocr_conversions += 1
         if result.status not in (ConversionStatus.SUCCESS, ConversionStatus.PARTIAL_SUCCESS):
             raise RuntimeError(f"Docling conversion of {file_path.name} ended with status {result.status}")
-        if result.status == ConversionStatus.PARTIAL_SUCCESS:
-            logger.warning(f"Docling converted {file_path.name} only partially: {result.errors}")
-
         document = result.document
+        if result.status == ConversionStatus.PARTIAL_SUCCESS:
+            # e.g. DOCLING_DOCUMENT_TIMEOUT reached: use what was converted, but don't
+            # cache it, so the next re-ingest of this document tries again in full
+            logger.warning(
+                f"Docling converted {file_path.name} only partially after {elapsed:.0f}s "
+                f"(timeout {self.document_timeout:.0f}s); not cached: {result.errors}"
+            )
+            return document
         try:
             self.cache_dir.mkdir(parents=True, exist_ok=True)
             tmp = path.with_suffix(".tmp")

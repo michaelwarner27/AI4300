@@ -18,8 +18,27 @@ from src.ingestion.nodes import (
     update_document,
 )
 from src.utils.logging import get_logger
+import functools
+import time
+from typing import Any, Callable
 
 logger = get_logger()
+
+# Seconds each pipeline step took in the last run (step name -> seconds), for the summary
+STEP_SECONDS: dict[str, float] = {}
+
+
+def _timed(name: str, node: Callable[[IngestionState], dict[str, Any]]) -> Callable[[IngestionState], dict[str, Any]]:
+    """Wrap a pipeline node so its run time is logged and recorded in STEP_SECONDS."""
+    @functools.wraps(node)
+    def wrapper(state: IngestionState) -> dict[str, Any]:
+        started = time.monotonic()
+        try:
+            return node(state)
+        finally:
+            STEP_SECONDS[name] = time.monotonic() - started
+            logger.info(f"{name} took {STEP_SECONDS[name]:.0f}s")
+    return wrapper
 
 
 def create_ingestion_graph(config: IngestionConfig) -> StateGraph:
@@ -61,12 +80,16 @@ def create_ingestion_graph(config: IngestionConfig) -> StateGraph:
     graph = StateGraph(IngestionState)
     
     # Add all 6 pipeline nodes
-    graph.add_node("load_documents", load_documents)
-    graph.add_node("parse_documents", parse_documents)
-    graph.add_node("extract_metadata", extract_metadata)
-    graph.add_node("chunk_text", chunk_text)
-    graph.add_node("generate_embeddings", generate_embeddings)
-    graph.add_node("store_vectors", store_vectors)
+    STEP_SECONDS.clear()
+    for name, node in (
+        ("load_documents", load_documents),
+        ("parse_documents", parse_documents),
+        ("extract_metadata", extract_metadata),
+        ("chunk_text", chunk_text),
+        ("generate_embeddings", generate_embeddings),
+        ("store_vectors", store_vectors),
+    ):
+        graph.add_node(name, _timed(name, node))
     
     # Add document management nodes (optional, called separately)
     graph.add_node("list_documents", list_documents)
