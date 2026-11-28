@@ -986,7 +986,7 @@ Cases for `Dexter Trailer Catalog V1-24 p1-100.pdf`, the OCR baseline described 
 ## DX01: Part number - boxed brake K23-026-00
 
 ```yaml
-verified: false
+verified: true
 baseline_fail: page-tag        # stored under page 14
 turns:
   - ask: What is Dexter part K23-026-00?
@@ -999,7 +999,7 @@ turns:
 ## DX02: Part number - hub 84545 bearings and capacity
 
 ```yaml
-verified: false
+verified: true
 turns:
   - ask: What bearings does the Dexter 84545 hub use and what is its capacity?
     expect:
@@ -1011,7 +1011,7 @@ turns:
 ## DX03: Part number - EB01-130 fitment
 
 ```yaml
-verified: false
+verified: true
 baseline_fail: page-tag        # p96 text stored under page 95
 turns:
   - ask: Will the EB01-130 electric brake fit a Rockwell axle?
@@ -1024,7 +1024,7 @@ turns:
 ## DX04: Part number - hanger kit by axle spacing
 
 ```yaml
-verified: false
+verified: true
 turns:
   - ask: Which Dexter hanger kit part number do I need for 42 1/4 inch axle spacing on a 10K axle with 3 inch slipper springs?
     expect:
@@ -1036,7 +1036,7 @@ turns:
 ## DX05: Table - D35 overhang limits
 
 ```yaml
-verified: false
+verified: true
 turns:
   - ask: For a Dexter D35 axle with a 4 inch drop spindle, 3.00 inch tube and disc brakes, what are the minimum and maximum overhang?
     expect:
@@ -1048,7 +1048,7 @@ turns:
 ## DX06: Table - #9 Torflex full load dimension (row dropped from table chunks)
 
 ```yaml
-verified: false
+verified: true
 turns:
   - ask: "On a #9 Torflex axle with 4.80-12 tires and a 0 degree start angle, what is the full load B dimension (top of bracket to ground)?"
     expect:
@@ -1060,7 +1060,7 @@ turns:
 ## DX07: Table - hub face equation
 
 ```yaml
-verified: false
+verified: true
 turns:
   - ask: I only have a bare beam. How do I work out the hub face for a 3,500 lb Dexter axle?
     expect:
@@ -1072,7 +1072,7 @@ turns:
 ## DX08: Table - #9 Torflex mounting bracket F
 
 ```yaml
-verified: false
+verified: true
 turns:
   - ask: "What is mounting bracket dimension F on a #9 Torflex axle for high and low profile brackets?"
     expect:
@@ -1084,7 +1084,7 @@ turns:
 ## DX09: Comparison - Versa-Flex capacities
 
 ```yaml
-verified: false
+verified: true
 turns:
   - ask: What capacities do Dexter Versa-Flex torsion axles come in?
     expect:
@@ -1097,7 +1097,7 @@ turns:
 ## DX10: Comparison - D35 vs D70 bearings
 
 ```yaml
-verified: false
+verified: true
 baseline_fail: page-tag        # D35 page stored under page 13
 turns:
   - ask: How do the bearings differ between a Dexter D35 and a D70 axle?
@@ -1110,7 +1110,7 @@ turns:
 ## DX11: Diagram - Torflex brackets and start angles
 
 ```yaml
-verified: false
+verified: true
 turns:
   - ask: Show me the diagram of Torflex bracket mounting and start angles.
     expect:
@@ -1122,7 +1122,7 @@ turns:
 ## DX12: Diagram - reading torsion articulation dimensions
 
 ```yaml
-verified: false
+verified: true
 turns:
   - ask: How high should fenders be set above the tires on a torsion axle? Show the diagram.
     expect:
@@ -1135,7 +1135,7 @@ turns:
 ## DX13: Image only - Torflex arm length
 
 ```yaml
-verified: false
+verified: true
 xfail: true
 turns:
   - ask: On the Dexter Torflex articulation diagram, what two points is the arm length measured between?
@@ -1148,7 +1148,7 @@ turns:
 ## DX14: Image only - axle label location
 
 ```yaml
-verified: false
+verified: true
 xfail: true
 turns:
   - ask: Where is the axle label on a Dexter leaf spring axle?
@@ -1161,7 +1161,7 @@ turns:
 ## DX15: Image only - made in America
 
 ```yaml
-verified: false
+verified: true
 xfail: true
 turns:
   - ask: Are Dexter's genuine replacement brake parts made in America?
@@ -1174,7 +1174,7 @@ turns:
 ## DX16: No such model - must not make up specs
 
 ```yaml
-verified: false
+verified: true
 turns:
   - ask: What is the capacity and bearing set of the Dexter D500 leaf spring axle?
     expect:
