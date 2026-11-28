@@ -246,6 +246,7 @@ def parse_documents(state: IngestionState) -> dict[str, Any]:
             min_side=state.config.figure_ocr_min_side,
             min_area=state.config.figure_ocr_min_area,
             min_confidence=state.config.figure_ocr_min_confidence,
+            max_repeat_pages=state.config.figure_ocr_max_repeat_pages,
         )
 
     try:

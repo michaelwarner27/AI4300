@@ -66,7 +66,7 @@ PDF, image and video files
 
 **Outputs**: List of Document objects with file metadata
 
-**Change detection**: a document is skipped only when Chroma already holds it with the same file hash **and** the same `parser_version`. The parser version comes from `parser_version()` in `src/ingestion/tools.py`: `docling-tables-v2` (with `-fast` in fast mode), `pdfplumber-tables-v2`, or `no-tables-v1` when table extraction is off. With `ENABLE_OCR`, `+ocr-v1-{engine}` is appended (and `-textrepair` with `OCR_ON_TEXTREPAIR_FAILURE`), With `ENABLE_FIGURE_OCR`, `+figocr-v2-{engine}` is appended. The default is `docling-tables-v2+ocr-v1-rapidocr+figocr-v2-rapidocr`. Images and videos use `media-v1`. Switching `TABLE_EXTRACTOR` or the Docling mode, or bumping a version constant after a parser change, re-ingests the affected documents on the next run without `ENABLE_CHANGE_DETECTION=false`. Chunks stored before `parser_version` existed have none, so the first run after this change re-ingests every document.
+**Change detection**: a document is skipped only when Chroma already holds it with the same file hash **and** the same `parser_version`. The parser version comes from `parser_version()` in `src/ingestion/tools.py`: `docling-tables-v2` (with `-fast` in fast mode), `pdfplumber-tables-v2`, or `no-tables-v1` when table extraction is off. With `ENABLE_OCR`, `+ocr-v1-{engine}` is appended (and `-textrepair` with `OCR_ON_TEXTREPAIR_FAILURE`), With `ENABLE_FIGURE_OCR`, `+figocr-v3-{engine}` is appended. The default is `docling-tables-v2+ocr-v1-rapidocr+figocr-v3-rapidocr`. Images and videos use `media-v1`. Switching `TABLE_EXTRACTOR` or the Docling mode, or bumping a version constant after a parser change, re-ingests the affected documents on the next run without `ENABLE_CHANGE_DETECTION=false`. Chunks stored before `parser_version` existed have none, so the first run after this change re-ingests every document.
 
 **Responsibilities**:
 - Scan `./documents/` and its subfolders for every file type the pipeline reads: `.pdf`, `.jpg`, `.jpeg`, `.png` and `.mp4`, in any letter case. Other files are ignored, including `.wmv` (most browsers can't play it)
@@ -152,7 +152,9 @@ PDF, image and video files
 - **Filters, cheap first:**
   - Skip crops on pages that already got page OCR (Phase 2); OCR there would only repeat the page text.
   - **Size:** skip crops with a side under `FIGURE_OCR_MIN_SIDE` (24 px) or an area under `FIGURE_OCR_MIN_AREA` (4000 px²). These defaults let the small Dexter p7 label pieces (about 236×55) through.
-  - **Duplicates:** identical crop bytes (SHA-256) in a document, such as logos and template art, get OCR text on their **first occurrence only**. Copies carry no page-specific information, and identical OCR text on many pages crowded the right chunks out of keyword search. On Dexter, the overhang template drawing on p18–p26 pushed the p14 D35 table from rank 8 to 13.
+  - **Duplicates:** identical crop bytes (SHA-256) are OCR'd once per document.
+    - An image repeated on at most `FIGURE_OCR_MAX_REPEAT_PAGES` (3) pages keeps its text on every copy. Example: the Dexter Torflex arm-length drawing, shared by p43, p45 and p47.
+    - Template art and logos repeated on more pages keep it on their **first occurrence only**. Such copies carry no page-specific information, and identical OCR text on many pages crowded the right chunks out of keyword search. The Dexter overhang drawing on p18–p26 and p100 pushed the p14 D35 table from rank 8 to 13.
 - **OCR:** the `OCR_ENGINE` is called directly on the image (RapidOCR `RapidOCR()(image)`; EasyOCR and Tesseract adapters exist), not through a Docling page conversion. Crops whose shorter side is under 300 px are upscaled 2× first
 - **Cache:** raw OCR lines are stored in `{DOCLING_CACHE_DIR}/figure_ocr/{image_hash}_{engine}_figocr-v1.json`, shared across documents, so repeated logos and re-ingestion cost nothing
 - **Cleaning** (`clean_ocr_text`): drop lines below `FIGURE_OCR_MIN_CONFIDENCE` (0.5); lines repeating an earlier line of the same crop (a label printed twice, e.g. `SPRING CENTERS`); tokens shorter than 2 characters unless digits; tokens with no letters or digits; tokens with CJK characters (the default RapidOCR model reads some shapes as Chinese characters); tokens already in the figure's `caption` (case-insensitive), so text-layer labels aren't repeated
@@ -477,6 +479,7 @@ ENABLE_FIGURE_OCR=true                    # OCR PDF figure crops; adds "Text in 
 FIGURE_OCR_MIN_SIDE=24                    # Skip crops with a side under this (px)
 FIGURE_OCR_MIN_AREA=4000                  # Skip crops under this area (px²)
 FIGURE_OCR_MIN_CONFIDENCE=0.5             # Drop OCR lines below this confidence
+FIGURE_OCR_MAX_REPEAT_PAGES=3             # Images repeated on more pages: OCR text on the first only
 
 # Change Detection (skips documents with the same file hash AND parser_version)
 ENABLE_CHANGE_DETECTION=true              # Skip unchanged documents

@@ -738,9 +738,9 @@ def test_figure_ocr(ws: Workspace) -> None:
           diagrams[0].ocr_text == "AXLE LABEL", diagrams[0].ocr_text)
     check("crops below the minimum side or area are skipped",
           stats.skipped_small == 2 and diagrams[3].ocr_text == "" and diagrams[4].ocr_text == "")
-    check("a repeated crop (same bytes) gets OCR text on its first occurrence only, without a second OCR call",
-          stats.skipped_duplicate == 1 and diagrams[0].ocr_text == "AXLE LABEL" and diagrams[1].ocr_text == ""
-          and engine.calls.count((236 * 2, 55 * 2)) == 1)
+    check("an image repeated on 2 pages (<= 3) keeps its OCR text on both copies, with one OCR call",
+          stats.reused == 1 and stats.skipped_duplicate == 0 and diagrams[0].ocr_text == "AXLE LABEL"
+          and diagrams[1].ocr_text == "AXLE LABEL" and engine.calls.count((236 * 2, 55 * 2)) == 1)
     check("cleaning drops low-confidence lines, CJK misreads, 1-char and punctuation tokens, caption words",
           diagrams[2].ocr_text == "CENTER 5", diagrams[2].ocr_text)
     check("small crops are upscaled 2x before OCR", (236 * 2, 55 * 2) in engine.calls, str(engine.calls))
@@ -750,7 +750,19 @@ def test_figure_ocr(ws: Workspace) -> None:
           and diagrams[6].ocr_text == "")
     check("standalone image files are not OCR'd", diagrams[7].ocr_text == "" and stats.seen == 7)
     check("stats count crops, OCR calls and crops with text",
-          (stats.seen, stats.ocred, stats.with_text, stats.cache_hits) == (7, 2, 2, 0), stats.summary())
+          (stats.seen, stats.ocred, stats.with_text, stats.cache_hits) == (7, 2, 3, 0), stats.summary())
+
+    logo = crop("logo.png", (120, 90), 60)
+    logo_engine = FakeEngine({(120, 90): [("MADE IN AMERICA", 0.99)]})
+    logos = [DiagramMetadata(page=p, position_index=0, image_path=logo, kind="raster") for p in (14, 15, 16, 36)]
+    logo_stats = FigureOCR(cache_dir=ws.root / "figure_ocr_logo", engine=logo_engine).process(logos)
+    check("an image repeated on more than 3 pages (template art, logos) keeps OCR text on its first page only",
+          [d.ocr_text for d in logos] == ["MADE IN AMERICA", "", "", ""]
+          and logo_stats.skipped_duplicate == 3 and len(logo_engine.calls) == 1, logo_stats.summary())
+    three = [DiagramMetadata(page=p, position_index=0, image_path=logo, kind="raster") for p in (42, 44, 46)]
+    FigureOCR(cache_dir=ws.root / "figure_ocr_logo", engine=FakeEngine({}), max_repeat_pages=3).process(three)
+    check("an image repeated on exactly 3 pages keeps its text on all of them (FIGURE_OCR_MAX_REPEAT_PAGES)",
+          all(d.ocr_text == "MADE IN AMERICA" for d in three))
 
     again = FigureOCR(cache_dir=cache, engine=FakeEngine({}))
     fresh = [DiagramMetadata(page=1, position_index=0, image_path=label, kind="raster")]
@@ -1106,9 +1118,11 @@ def test_real_headings(ws: Workspace, show: bool) -> None:
 
     # Figures with no heading path, label, caption or context can still be found
     # by the text OCR'd from their pixels (Phase 2b), as in the stored chunks.
-    # OCR runs only on those few crops, and only on a crop's first occurrence
-    # in its document (repeated crops get no OCR text in the pipeline either).
+    # OCR runs only on those few crops, and only where the pipeline would keep
+    # the text: a crop's first occurrence, or any copy of an image repeated on
+    # at most FIGURE_OCR_MAX_REPEAT_PAGES pages.
     import hashlib
+    from collections import defaultdict
     from src.ingestion.figure_ocr import OCR_KINDS, FigureOCR
     figure_ocr = FigureOCR(cache_dir=ws.root / "real_figure_ocr")
 
@@ -1116,13 +1130,16 @@ def test_real_headings(ws: Workspace, show: bool) -> None:
         return bool(d.heading_path or d.label or d.caption or d.context or d.ocr_text)
 
     for _, diagrams in results.values():
+        digests = [hashlib.sha256(Path(d.image_path).read_bytes()).hexdigest() for d in diagrams]
+        pages_of: dict[str, set[int]] = defaultdict(set)
+        for d, digest in zip(diagrams, digests):
+            pages_of[digest].add(d.page)
         first_seen: set[str] = set()
         candidates: list[DiagramMetadata] = []
-        for d in diagrams:
-            digest = hashlib.sha256(Path(d.image_path).read_bytes()).hexdigest()
-            first = digest not in first_seen
+        for d, digest in zip(diagrams, digests):
+            keeps_text = digest not in first_seen or len(pages_of[digest]) <= figure_ocr.max_repeat_pages
             first_seen.add(digest)
-            if first and d.page > 0 and d.kind in OCR_KINDS and not findable(d):
+            if keeps_text and d.page > 0 and d.kind in OCR_KINDS and not findable(d):
                 candidates.append(d)
         if candidates:
             figure_ocr.process(candidates)

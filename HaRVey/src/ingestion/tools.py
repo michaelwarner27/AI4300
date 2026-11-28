@@ -61,8 +61,9 @@ PARSER_VERSIONS = {
 NO_TABLES_PARSER_VERSION = "no-tables-v1"
 MEDIA_PARSER_VERSION = "media-v1"  # standalone images and videos (no PDF parsing)
 OCR_PARSER_VERSION = "ocr-v1"  # scanned-page OCR path (appended with the engine when ENABLE_OCR)
-# figure-crop OCR (appended when ENABLE_FIGURE_OCR); v2: repeated crops and repeated lines dropped
-FIGURE_OCR_PARSER_VERSION = "figocr-v2"
+# figure-crop OCR (appended when ENABLE_FIGURE_OCR); v2: repeated crops and repeated lines dropped;
+# v3: copies keep their text when the image repeats on <= FIGURE_OCR_MAX_REPEAT_PAGES pages
+FIGURE_OCR_PARSER_VERSION = "figocr-v3"
 
 
 def parser_version(config: Any, table_extractor: str | None = None, filename: str | None = None) -> str:

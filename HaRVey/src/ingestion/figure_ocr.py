@@ -5,8 +5,10 @@ The crops DiagramExtractor already wrote are OCR'd one by one with the OCR
 engine directly (not a Docling page conversion), after cheap filters:
 
     1. size       skip crops below FIGURE_OCR_MIN_SIDE / FIGURE_OCR_MIN_AREA (pixels)
-    2. duplicate  identical crop bytes (logos, template art): only the first
-                  occurrence in a document gets OCR text
+    2. duplicate  identical crop bytes are OCR'd once per document. Copies keep the
+                  text when the image repeats on at most FIGURE_OCR_MAX_REPEAT_PAGES
+                  pages; template art and logos repeated more widely keep it on
+                  their first occurrence only
 
 Raw results are cached by image hash and settings in
 {DOCLING_CACHE_DIR}/figure_ocr/, shared across documents, so repeated logos and
@@ -20,6 +22,7 @@ import hashlib
 import json
 import re
 import time
+from collections import defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Protocol
@@ -137,7 +140,8 @@ class FigureOcrStats:
     seen: int = 0  # PDF figure crops considered
     skipped_page_ocr: int = 0  # on pages that already got full-page OCR
     skipped_small: int = 0
-    skipped_duplicate: int = 0  # same bytes as an earlier crop of the document (no OCR text on the copy)
+    skipped_duplicate: int = 0  # copy of an image repeated on > max_repeat_pages pages (no OCR text)
+    reused: int = 0  # copy of an image repeated on few pages (OCR text reused, no second OCR call)
     ocred: int = 0  # engine calls
     cache_hits: int = 0
     with_text: int = 0  # crops that got OCR text after cleaning
@@ -150,7 +154,8 @@ class FigureOcrStats:
 
     def summary(self) -> str:
         return (f"{self.seen} crops, {self.skipped_page_ocr} on page-OCR pages, {self.skipped_small} small, "
-                f"{self.skipped_duplicate} duplicate, {self.ocred} OCR'd ({self.seconds:.0f}s), "
+                f"{self.skipped_duplicate} widely repeated copies without text, {self.reused} copies with text, "
+                f"{self.ocred} OCR'd ({self.seconds:.0f}s), "
                 f"{self.cache_hits} from cache, {self.with_text} with text, {self.failed} failed")
 
 
@@ -163,6 +168,7 @@ class FigureOCR:
     min_side: int = 24
     min_area: int = 4000
     min_confidence: float = 0.5
+    max_repeat_pages: int = 3  # an image repeated on more pages keeps OCR text on its first occurrence only
     engine: OcrEngine | None = None  # injected in tests; built from engine_name on first use
     _memo: dict[str, list[tuple[str, float]] | None] = field(default_factory=dict, repr=False)
 
@@ -219,8 +225,20 @@ class FigureOCR:
 
         stats = FigureOcrStats()
         skip_pages = skip_pages or set()
+
+        # Pass 1: hash every PDF crop, so it is known how many pages each image repeats on
+        digests: dict[int, str] = {}
+        pages_of: dict[str, set[int]] = defaultdict(set)
+        for index, diagram in enumerate(diagrams):
+            if diagram.kind in OCR_KINDS:
+                try:
+                    digests[index] = hashlib.sha256(Path(diagram.image_path).read_bytes()).hexdigest()
+                except OSError:
+                    continue
+                pages_of[digests[index]].add(diagram.page)
+
         seen_in_doc: set[str] = set()
-        for diagram in diagrams:
+        for index, diagram in enumerate(diagrams):
             if diagram.kind not in OCR_KINDS:
                 continue
             stats.seen += 1
@@ -234,15 +252,20 @@ class FigureOCR:
                 if min(width, height) < self.min_side or width * height < self.min_area:
                     stats.skipped_small += 1
                     continue
-                digest = hashlib.sha256(path.read_bytes()).hexdigest()
+                digest = digests.get(index) or hashlib.sha256(path.read_bytes()).hexdigest()
                 if digest in seen_in_doc:
-                    # Template art and logos repeated in a document: the text is
-                    # kept on the first occurrence only. Copies add no page-specific
+                    # A repeated image is OCR'd once. A diagram reused on a few pages
+                    # (e.g. one drawing for three axle models) keeps its text on every
+                    # copy. Template art and logos repeated on more pages keep it on
+                    # the first occurrence only: the copies add no page-specific
                     # information, and identical OCR text on many pages crowds out
                     # the right chunks in keyword search.
-                    stats.skipped_duplicate += 1
-                    diagram.ocr_text = ""
-                    continue
+                    if len(pages_of[digest]) > self.max_repeat_pages:
+                        stats.skipped_duplicate += 1
+                        diagram.ocr_text = ""
+                        continue
+                    stats.reused += 1
+                    lines = self._memo.get(digest)
                 else:
                     seen_in_doc.add(digest)
                     if digest in self._memo:
