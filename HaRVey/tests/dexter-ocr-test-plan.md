@@ -219,7 +219,7 @@ Values I have already read from the page images. These are drafts and still need
 
    - **Root causes:** DX06, DX08 and DX10 fail because of stale headings and page tags, not missing OCR. Docling's layout analysis may fix headings as a side effect, so these cases show both effects.
    - **Mistake found in my cases:** the first run used unquoted YAML questions containing `#9`, which YAML treated as a comment, so the questions were cut off. They are quoted now. A scan of all 81 cases found no other cut-off values.
-6. **Baseline report and commit.** *(done 2026-11-26)* `tests/results/dexter/baseline/README.md` summarises all four layers. It also says what improvement should look like after OCR and how to reproduce each run. All 11 tables in `tables.yaml` were verified by the user. The DX case facts are still unverified.
+6. **Baseline report and commit.** *(done 2026-11-26)* `tests/results/dexter/baseline/README.md` summarises all four layers. It also says what improvement should look like after OCR and how to reproduce each run. All 11 tables in `tables.yaml` and all 16 DX cases were verified by the user.
 
 ## Risks and notes
 

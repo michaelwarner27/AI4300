@@ -83,7 +83,7 @@ The "All" row includes DXR-X03, which is no longer xfail. The image-only row is 
 
 ## Layer 4: end-to-end DX cases ([`../../query_results_018.txt`](../../query_results_018.txt))
 
-16 cases, 3 runs each. Every case gave the same result in all 3 runs. The DX facts are still marked unverified.
+16 cases, 3 runs each. Every case gave the same result in all 3 runs. All DX facts were verified by the user (2026-11-28) after the run.
 
 | Result | Cases |
 |---|---|
