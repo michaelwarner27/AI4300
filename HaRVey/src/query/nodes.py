@@ -670,6 +670,7 @@ def vector_store_search(state: QueryState) -> dict[str, Any]:
         if search_results:
             hits = search_results  # best score first, before neighbors re-sort them
             search_results = _add_neighbors(vector_store, hits)
+            search_results = _add_table_parts(vector_store, search_results)
             diagrams = _page_diagrams(vector_store, hits, {_chunk_key(r) for r in search_results})
             if diagrams:
                 search_results = search_results + diagrams
@@ -741,6 +742,10 @@ def _build_query_result(result: dict) -> QueryResult:
         diagram_kind=meta.get("diagram_kind", ""),
         section_headings=_parse_section(meta.get("section_path", "")),
         part_numbers=split_keys(meta.get("part_numbers", "")),
+        # Absent on records ingested before table splitting
+        table_id=meta.get("table_id", ""),
+        table_part=meta.get("table_part", 0),
+        table_parts=meta.get("table_parts", 0),
     )
     return QueryResult(
         content=result["content"],
@@ -1158,6 +1163,49 @@ def _add_neighbors(vector_store: Any, results: list[QueryResult]) -> list[QueryR
     return sorted(results + added, key=_reading_order_key)
 
 
+def _add_table_parts(vector_store: Any, results: list[QueryResult],
+                     exclude: set[tuple[str, int]] | None = None, in_order: bool = True) -> list[QueryResult]:
+    """
+    Add the other pieces of every split table among the results.
+
+    Large tables are stored as several chunks sharing a table_id (each repeats
+    the header rows). When one piece is retrieved, the rest of the table is
+    fetched too and marked is_neighbor. Chunks in `exclude` (already shown to
+    the LLM) are not added again. With in_order the combined list is returned
+    in reading order, otherwise the new pieces are appended. Failures are
+    logged and the original results are returned unchanged.
+    """
+    have = {_chunk_key(r) for r in results} | (exclude or set())
+    wanted = sorted({
+        (r.metadata.source_filename, r.metadata.table_id)
+        for r in results
+        if r.metadata.chunk_type == "table" and r.metadata.table_id and r.metadata.table_parts > 1
+    })
+    if not wanted:
+        return results
+    added: list[QueryResult] = []
+    try:
+        for filename, table_id in wanted:
+            where = {"$and": [{"source_filename": {"$eq": filename}}, {"table_id": {"$eq": table_id}}]}
+            for raw in vector_store.get_chunks(where):
+                try:
+                    candidate = _build_query_result(raw)
+                except (KeyError, TypeError):
+                    continue
+                if _chunk_key(candidate) in have:
+                    continue
+                candidate.is_neighbor = True
+                have.add(_chunk_key(candidate))
+                added.append(candidate)
+    except Exception as e:
+        logger.warning(f"Table part lookup failed, continuing without it: {str(e)}")
+        return results
+    if not added:
+        return results
+    logger.info(f"Added {len(added)} piece(s) of split tables")
+    return sorted(results + added, key=_reading_order_key) if in_order else results + added
+
+
 def add_history_documents(state: QueryState) -> dict[str, Any]:
     """
     Carry documents from recent turns into this turn's search results.
@@ -1543,6 +1591,8 @@ def _run_search(config: Any, params: dict, existing: list[QueryResult]) -> tuple
         new_results = sorted(extra + new_results, key=lambda r: not r.matched_manual)
 
     if new_results:
+        new_results = _add_table_parts(vector_store, new_results, exclude=seen, in_order=False)
+        seen.update(_chunk_key(r) for r in new_results)
         new_results.extend(_page_diagrams(vector_store, new_results, seen))
 
     if not new_results:

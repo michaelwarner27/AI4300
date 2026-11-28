@@ -67,10 +67,14 @@ from src.ingestion.layout import (  # noqa: E402
 from src.ingestion.tools import (  # noqa: E402
     ChromaVectorStore,
     DiagramExtractor,
+    DoclingConverter,
+    DoclingTableExtractor,
     DocumentHasher,
     PDFParser,
     TableExtractor,
     TextChunker,
+    markdown_table,
+    parser_version,
 )
 
 logging.disable(logging.CRITICAL)
@@ -250,6 +254,7 @@ class Workspace:
             chroma_persist_directory=str(self.root / "chroma"),
             chroma_collection_name="verify_collection",
             document_input_dir=str(self.docs),
+            docling_cache_dir=str(self.root / "docling_cache"),
         )
         self._orig_defaults = DiagramExtractor.__init__.__defaults__
         DiagramExtractor.__init__.__defaults__ = (self.diagrams,)
@@ -297,6 +302,7 @@ def test_config() -> None:
         "CHANGE_DETECTION_LOG_LEVEL", "SHOW_PROGRESS_BAR", "CHUNK_SIZE", "CHUNK_OVERLAP",
         "CHROMA_PERSIST_DIRECTORY", "CHROMA_COLLECTION_NAME", "DOCUMENT_INPUT_DIR",
         "LLM_BASE_URL", "LLM_MODEL", "LLM_API_KEY", "TABLE_MIN_CONFIDENCE",
+        "TABLE_EXTRACTOR", "TABLE_STRUCTURE_MODE", "TABLE_CHUNK_SIZE", "DOCLING_CACHE_DIR",
     ]
     saved = {k: os.environ.pop(k, None) for k in managed}
     tmp = Path(tempfile.mkdtemp())
@@ -309,6 +315,9 @@ def test_config() -> None:
               and cfg.enable_table_extraction is True and cfg.enable_change_detection is True
               and cfg.show_progress_bar is True and cfg.chunk_size == 1000 and cfg.chunk_overlap == 100)
         check("TABLE_MIN_CONFIDENCE has been removed", not hasattr(cfg, "table_min_confidence"))
+        check("table settings default to Docling, accurate mode, table chunks of CHUNK_SIZE",
+              cfg.table_extractor == "docling" and cfg.table_structure_mode == "accurate"
+              and cfg.effective_table_chunk_size == cfg.chunk_size and cfg.docling_cache_dir == "./.docling_cache")
 
         for key in managed:
             os.environ.pop(key, None)
@@ -318,7 +327,23 @@ def test_config() -> None:
             "EMBEDDING_MAX_RETRIES=5\nEMBEDDING_RETRY_BACKOFF_BASE=1.5\n"
             "ENABLE_TABLE_EXTRACTION=false\nENABLE_CHANGE_DETECTION=false\n"
             "SHOW_PROGRESS_BAR=false\nCHANGE_DETECTION_LOG_LEVEL=info\n"
+            "TABLE_EXTRACTOR=PDFPlumber\nTABLE_STRUCTURE_MODE=fast\nTABLE_CHUNK_SIZE=1500\n"
         )
+        cfg = load_config(str(custom))
+        check("table settings are parsed",
+              cfg.table_extractor == "pdfplumber" and cfg.table_structure_mode == "fast"
+              and cfg.effective_table_chunk_size == 1500)
+        for key in managed:
+            os.environ.pop(key, None)
+        bad = tmp / "bad.env"
+        bad.write_text("EMBEDDING_BASE_URL=http://x\nEMBEDDING_MODEL=m\nEMBEDDING_API_KEY=k\nTABLE_EXTRACTOR=camelot\n")
+        try:
+            load_config(str(bad))
+            check("an unknown TABLE_EXTRACTOR raises ValueError", False)
+        except ValueError:
+            check("an unknown TABLE_EXTRACTOR raises ValueError", True)
+        for key in managed:
+            os.environ.pop(key, None)
         cfg = load_config(str(custom))
         check("numeric options are parsed", cfg.embedding_max_retries == 5 and cfg.embedding_retry_backoff_base == 1.5)
         check("boolean options are parsed",
@@ -405,6 +430,122 @@ def test_tables(pdf: Path) -> None:
           not TextChunker.is_meaningful_table(table([["x", "", "", ""], ["", "", "", ""], ["", "y", "", ""]])))
     check("filter drops None cells and punctuation-only cells",
           not TextChunker.is_meaningful_table(table([[None, "-", "|"], ["", "...", None], ["-", "-", "-"]])))
+
+
+def test_docling_tables(ws: Workspace, pdf: Path) -> None:
+    section("3b. Docling table extractor (TableFormer, cached)")
+    cache = ws.root / "docling_cache_3b"
+    extractor = DoclingTableExtractor(DoclingConverter(cache_dir=cache))
+    try:
+        tables = extractor.extract_tables_from_pdf(pdf)
+    except Exception as exc:
+        check("Docling converts the fixture PDF", False, repr(exc))
+        return
+    real = next((t for t in tables if "13500 BTU" in t.content), None)
+    check("Docling finds the fixture table", real is not None, str([t.content[:60] for t in tables]))
+    if real is None:
+        return
+    check("Docling table has the plumber shape (4x3) and 1 header row",
+          (real.row_count, real.col_count, real.header_rows) == (4, 3, 1),
+          f"{real.row_count}x{real.col_count} header_rows={real.header_rows}")
+    check("Docling table renders as markdown with the header first",
+          real.content.startswith("| Model") and "|---|---|---|" in real.content, real.content[:80])
+    check("Docling table page is 0-indexed", real.page == 0)
+    plumber = next((t for t in TableExtractor().extract_tables_from_pdf(pdf) if t.row_count == 4), None)
+    if plumber is not None and real.bbox is not None:
+        # Same table, so the boxes must roughly agree once Docling's bottom-left origin is converted
+        off = max(abs(a - b) for a, b in zip(real.bbox, plumber.bbox))
+        check("Docling bbox is top-left origin in PDF points (matches pdfplumber within 15 pt)",
+              off <= 15, f"docling={tuple(round(v) for v in real.bbox)} plumber={tuple(round(v) for v in plumber.bbox)}")
+    cached = list(cache.glob("*.json"))
+    check("the conversion is cached as JSON by file hash",
+          len(cached) == 1 and cached[0].name.startswith(DocumentHasher.calculate_file_hash(pdf)), str(cached))
+    again = DoclingTableExtractor(DoclingConverter(cache_dir=cache))
+    second = again.extract_tables_from_pdf(pdf)
+    check("a second run is served from the cache with the same tables",
+          again.converter.cache_hits == 1 and again.converter.conversions == 0
+          and [t.content for t in second] == [t.content for t in tables])
+
+    # Multi-line cell text becomes one line, so markdown rows never break
+    check("multi-line cells are joined onto one line",
+          DoclingTableExtractor._cell_text("Nominal Capacity\n(BTU HR)\nCooling") == "Nominal Capacity (BTU HR) Cooling")
+    check("pipes inside a cell are escaped", DoclingTableExtractor._cell_text("A|B") == "A\\|B")
+
+    # A document with no table candidates is never converted
+    plain = ws.root / "plain.pdf"
+    doc = pymupdf.open()
+    doc.new_page().insert_text((72, 72), "Just a paragraph of text, no tables here.")
+    doc.save(plain)
+    doc.close()
+    check("a PDF without table candidates is skipped without converting",
+          again.extract_tables_from_pdf(plain) == [] and again.skipped_no_candidates == 1
+          and again.converter.conversions == 0)
+
+
+def test_table_splitting() -> None:
+    section("3c. Table splitting (row boundaries, repeated header rows)")
+    header = [["START ANGLE", "45° DOWN", "45° DOWN"], ["TIRE", "H", "B"]]
+    body = [[f"TIRE-{i:02d}", f'{i:02d}.5"', f'{i + 10:02d}.2"'] for i in range(1, 31)]  # equal-length rows
+    rows = header + body
+    table = TableData(content=markdown_table(rows), page=44, page_position=0, row_count=len(rows),
+                      col_count=3, raw_data=rows, header_rows=2, heading_path=["TORFLEX", "#9 Torflex"])
+    doc = ParsedDocument(content="", metadata=DocumentMetadata(filename="Catalog.pdf", total_pages=50,
+                         processing_timestamp="t", file_hash="h"), pages=[], tables=[table])
+
+    whole = TextChunker(chunk_size=1000, overlap=100, table_chunk_size=5000).chunk_tables(doc, start_sequence=7)
+    check("a table that fits TABLE_CHUNK_SIZE stays one chunk", len(whole) == 1)
+    check("an unsplit table keeps today's format (prefix, section line, table) and part metadata 1/1",
+          whole[0].content == f"Table from Catalog.pdf, page 45:\nSection: TORFLEX > #9 Torflex\n{table.content}"
+          and (whole[0].metadata.table_id, whole[0].metadata.table_part, whole[0].metadata.table_parts)
+          == ("p45_t0", 1, 1), whole[0].content[:120])
+
+    # Exactly 10 body rows fit per piece: prefix, widest part line, header rows and 10 rows
+    prefix = "Table from Catalog.pdf, page 45:\nSection: TORFLEX > #9 Torflex"
+    widest = TextChunker.TABLE_PART_LINE.format(part=30, parts=30, first=30, last=30, total=30)
+    row_size = len("| " + " | ".join(body[0]) + " |") + 1
+    limit = len(prefix) + len(widest) + 2 + len(markdown_table(header)) + 10 * row_size
+    chunks = TextChunker(chunk_size=1000, overlap=100, table_chunk_size=limit).chunk_tables(doc, start_sequence=7)
+    check("a large table is split into 3 parts", len(chunks) == 3, f"{len(chunks)} parts at limit {limit}")
+    check("every part fits in TABLE_CHUNK_SIZE", all(len(c.content) <= limit for c in chunks),
+          str([len(c.content) for c in chunks]))
+    header_md = markdown_table(header)
+    check("every part repeats both header rows, right after the part line",
+          all(f"):\n{header_md}\n" in c.content for c in chunks))
+    check("every part keeps the prefix lines",
+          all(c.content.startswith("Table from Catalog.pdf, page 45:\nSection: TORFLEX > #9 Torflex\nTable part ")
+              for c in chunks))
+    body_lines = ["| " + " | ".join(r) + " |" for r in body]
+    seen = [line for c in chunks for line in c.content.split("\n") if line in body_lines]
+    check("every body row appears exactly once, whole and in order (no row cut in half)", seen == body_lines)
+    first_rows = [c.content.split("\n")[2] for c in chunks]
+    check("part lines number the pieces and their rows",
+          first_rows[0].startswith("Table part 1 of 3 (rows 1–") and first_rows[2].endswith(" of 30):")
+          and first_rows[1].startswith("Table part 2 of 3"), str(first_rows))
+    check("parts share table_id and carry table_part / table_parts",
+          {c.metadata.table_id for c in chunks} == {"p45_t0"}
+          and [(c.metadata.table_part, c.metadata.table_parts) for c in chunks] == [(1, 3), (2, 3), (3, 3)])
+    check("parts are consecutive chunk_sequences with the same section and page",
+          [c.metadata.chunk_sequence for c in chunks] == [7, 8, 9]
+          and all(c.metadata.section_headings == ["TORFLEX", "#9 Torflex"] and c.metadata.page_number == 45
+                  for c in chunks))
+
+    long_row = ["X" * 400, "y", "z"]
+    big = TableData(content="", page=0, page_position=1, row_count=3, col_count=3,
+                    raw_data=[["A", "B", "C"], ["1", "2", "3"], long_row], header_rows=1)
+    big.content = markdown_table(big.raw_data)
+    pieces = TextChunker(chunk_size=1000, overlap=100, table_chunk_size=200).split_table(big, "Table from x.pdf, page 1:\nSection: X")
+    check("a single row longer than the limit becomes its own piece, whole",
+          len(pieces) == 2 and ("| " + " | ".join(long_row) + " |") in pieces[1], str([len(p) for p in pieces]))
+
+    plumber = TableData(content="", page=0, page_position=0, row_count=0, col_count=3, raw_data=[])
+    plumber.raw_data = [["Model", "Volts", "BTU"]] + [[f"M{i}", "115", str(13000 + i)] for i in range(60)]
+    plumber.row_count = len(plumber.raw_data)
+    plumber.content = TableExtractor._convert_to_markdown(plumber.raw_data)
+    pdoc = ParsedDocument(content="", metadata=DocumentMetadata(filename="p.pdf", total_pages=1,
+                          processing_timestamp="t"), pages=[], tables=[plumber])
+    pchunks = TextChunker(chunk_size=500, overlap=50).chunk_tables(pdoc, start_sequence=0)
+    check("pdfplumber tables (1 header row) are split too, with the header on every part",
+          len(pchunks) > 1 and all("| Model | Volts | BTU |\n|---|---|---|" in c.content for c in pchunks))
 
 
 def test_diagrams(ws: Workspace, pdf: Path) -> list[DiagramMetadata]:
@@ -918,6 +1059,78 @@ def test_storage_and_change_detection(ws: Workspace, pdf: Path) -> None:
     ws.config.enable_change_detection = True
 
 
+def test_parser_version(ws: Workspace) -> None:
+    section("7b. parser_version (parser changes trigger re-ingestion)")
+    check("parser_version depends on the table extractor and mode",
+          parser_version(ws.config) == "docling-tables-v1"
+          and parser_version(ws.config, table_extractor="pdfplumber") == "pdfplumber-tables-v1"
+          and parser_version(IngestionConfig(**{**ws.config.__dict__, "table_structure_mode": "fast"}))
+          == "docling-tables-v1-fast"
+          and parser_version(ws.config, filename="photo.JPG") == "media-v1")
+
+    state = ws.run_pipeline()  # make sure manual.pdf is stored with the current settings
+    store = ws.store()
+    versions = {m.get("parser_version") for m in store.collection.get(
+        where={"source_filename": "manual.pdf"}, include=["metadatas"])["metadatas"]}
+    check("every chunk stores the parser_version", versions == {parser_version(ws.config)}, str(versions))
+    table_meta = store.collection.get(where={"$and": [{"source_filename": "manual.pdf"}, {"chunk_type": "table"}]},
+                                      include=["metadatas"])["metadatas"]
+    check("table chunks store table_id / table_part / table_parts",
+          bool(table_meta) and all(m.get("table_id", "").startswith("p1_t") and m.get("table_part") == 1
+                                   and m.get("table_parts") == 1 for m in table_meta), str(table_meta[:1]))
+
+    state = ws.run_pipeline()
+    check("same file and parser version is skipped", state.documents_loaded == 0)
+
+    original = ws.config.table_extractor
+    ws.config.table_extractor = "pdfplumber"
+    try:
+        state = ws.run_pipeline()
+        check("switching TABLE_EXTRACTOR re-ingests the unchanged file",
+              "manual.pdf" in [d.metadata.filename for d in state.documents] and state.vectors_stored > 0)
+        check("the new parser_version is stored",
+              ws.store().get_stored_metadata("manual.pdf").get("parser_version") == "pdfplumber-tables-v1")
+        state = ws.run_pipeline()
+        check("after re-ingestion the file is skipped again", state.documents_loaded == 0)
+    finally:
+        ws.config.table_extractor = original
+    state = ws.run_pipeline()
+    check("switching back re-ingests it once more", state.documents_loaded == 1 and state.vectors_stored > 0)
+
+
+def test_table_parts_query() -> None:
+    section("7c. Query side: retrieving one piece of a split table brings the rest")
+    from src.query import nodes as qnodes
+
+    def raw(seq: int, part: int, parts: int = 3, table_id: str = "p45_t0", kind: str = "table") -> dict:
+        meta = {"source_filename": "Catalog.pdf", "page_number": 45, "chunk_sequence": seq,
+                "start_char_index": 0, "end_char_index": 0, "chunk_type": kind, "section_path": "TORFLEX"}
+        if kind == "table":
+            meta.update({"table_id": table_id, "table_part": part, "table_parts": parts})
+        return {"id": f"c{seq}", "content": f"piece {part}", "metadata": meta, "similarity_score": 0.5}
+
+    stored = [raw(20, 1), raw(21, 2), raw(22, 3), raw(23, 1, parts=1, table_id="p45_t1")]
+
+    class FakeStore:
+        def get_chunks(self, where: dict) -> list[dict]:
+            conds = {k: v["$eq"] for c in where["$and"] for k, v in c.items()}
+            return [r for r in stored if all(r["metadata"].get(k) == v for k, v in conds.items())]
+
+    hit = qnodes._build_query_result(raw(21, 2))
+    check("table part metadata is read back from Chroma",
+          (hit.metadata.table_id, hit.metadata.table_part, hit.metadata.table_parts) == ("p45_t0", 2, 3))
+    results = qnodes._add_table_parts(FakeStore(), [hit])
+    check("the other pieces are added, in reading order",
+          [r.metadata.chunk_sequence for r in results] == [20, 21, 22]
+          and [r.is_neighbor for r in results] == [True, False, True])
+    single = qnodes._build_query_result(raw(23, 1, parts=1, table_id="p45_t1"))
+    check("an unsplit table adds nothing", qnodes._add_table_parts(FakeStore(), [single]) == [single])
+    shown = {("Catalog.pdf", 20)}
+    appended = qnodes._add_table_parts(FakeStore(), [hit], exclude=shown, in_order=False)
+    check("pieces already shown are not added again",
+          [r.metadata.chunk_sequence for r in appended] == [21, 22])
+
+
 def test_document_management(ws: Workspace) -> None:
     section("8. Document management (list / delete by ID or filename)")
     import manage_documents as cli
@@ -1198,12 +1411,16 @@ def main() -> int:
         test_config()
         test_hashing_and_headings(ws, pdf)
         test_tables(pdf)
+        test_docling_tables(ws, pdf)
+        test_table_splitting()
         test_diagrams(ws, pdf)
         test_chunking(ws, pdf)
         test_layout(ws)
         test_real_headings(ws, show="--headings" in sys.argv)
         test_retry(ws)
         test_storage_and_change_detection(ws, pdf)
+        test_parser_version(ws)
+        test_table_parts_query()
         test_document_management(ws)
         test_nested_folders(pdf)
         test_media_files(pdf)

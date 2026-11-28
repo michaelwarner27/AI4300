@@ -13,10 +13,12 @@ from src.data_models import (
     DocumentMetadata,
     TextChunk,
     ChunkMetadata,
+    TableData,
 )
 from src.ingestion.tools import (
     PDFLoader, PDFParser, TextChunker, EmbeddingService, ChromaVectorStore,
-    DocumentHasher, DiagramExtractor, TableExtractor, media_kind, folder_path,
+    DocumentHasher, DiagramExtractor, TableExtractor, DoclingConverter, DoclingTableExtractor,
+    media_kind, folder_path, parser_version,
 )
 from src.utils.logging import get_logger
 
@@ -103,15 +105,22 @@ def load_documents(state: IngestionState) -> dict[str, Any]:
                 # Calculate file hash
                 file_hash = hasher.calculate_file_hash(pdf_path)
 
-                # Check for changes if enabled
+                # Check for changes if enabled: same file AND same parser version
                 if hash_lookup is not None:
-                    if hash_lookup.get_stored_hash(relative_path) == file_hash:
-                        # Same hash already stored in Chroma, skip it
-                        log_msg = f"Skipping unchanged document: {relative_path}"
-                        if state.config.change_detection_log_level == "critical":
-                            logger.warning(log_msg)
-                        skipped_duplicates += 1
-                        continue
+                    stored = hash_lookup.get_stored_metadata(relative_path) or {}
+                    if stored.get("file_hash") == file_hash:
+                        current = parser_version(state.config, filename=relative_path)
+                        previous = stored.get("parser_version") or ""
+                        if previous == current:
+                            # Same hash and parser already stored in Chroma, skip it
+                            log_msg = f"Skipping unchanged document: {relative_path}"
+                            if state.config.change_detection_log_level == "critical":
+                                logger.warning(log_msg)
+                            skipped_duplicates += 1
+                            continue
+                        logger.info(
+                            f"Parser changed for {relative_path} ({previous or 'none'} -> {current}), re-ingesting"
+                        )
 
                 # Load document using PDFLoader
                 doc = loader._load_single_document(pdf_path)
@@ -194,16 +203,29 @@ def parse_documents(state: IngestionState) -> dict[str, Any]:
     errors: list[dict] = list(state.errors)
     parser = PDFParser()
     
-    # Initialize extractors
+    # Initialize extractors. With TABLE_EXTRACTOR=docling, pdfplumber stays
+    # available as the fallback for documents Docling fails on.
     table_extractor = None
+    docling_extractor: DoclingTableExtractor | None = None
     diagram_extractor = None
-    
+
     if state.config and state.config.enable_table_extraction:
         try:
             table_extractor = TableExtractor()
         except ImportError as e:
             logger.warning(f"TableExtractor unavailable: {e}")
-    
+        if state.config.table_extractor == "docling":
+            try:
+                docling_extractor = DoclingTableExtractor(DoclingConverter(
+                    cache_dir=state.config.docling_cache_dir,
+                    table_mode=state.config.table_structure_mode,
+                ))
+            except (ImportError, ValueError) as e:
+                logger.warning(f"Docling unavailable, using pdfplumber for tables: {e}")
+                errors.append({"stage": "parse", "error": f"Docling unavailable, using pdfplumber: {e}"})
+    docling_tables = 0
+    docling_dropped = 0
+
     try:
         diagram_extractor = DiagramExtractor()
     except Exception as e:
@@ -231,6 +253,7 @@ def parse_documents(state: IngestionState) -> dict[str, Any]:
             # folder path stand in for it
             kind = media_kind(doc_path)
             if kind in ("image", "video"):
+                doc.metadata.parser_version = parser_version(state.config, filename=doc.metadata.filename)
                 _parse_media(doc, doc_path, kind, diagram_extractor)
                 diagrams_found += len(doc.diagrams)
                 parsed_docs.append(doc)
@@ -245,14 +268,26 @@ def parse_documents(state: IngestionState) -> dict[str, Any]:
             doc.page_contents = {i: text for i, text in enumerate(per_page_texts)}
             
             # Extract tables if enabled
-            if table_extractor:
+            doc.metadata.parser_version = parser_version(state.config)
+            tables: list[TableData] | None = None
+            if docling_extractor:
+                try:
+                    tables = docling_extractor.extract_tables_from_pdf(doc_path, doc.metadata.file_hash or None)
+                    docling_tables += len(tables)
+                    docling_dropped += sum(1 for t in tables if not TextChunker.is_meaningful_table(t))
+                except Exception as e:
+                    msg = f"Docling table extraction failed, used pdfplumber instead: {e}"
+                    logger.warning(f"{doc.metadata.filename}: {msg}")
+                    errors.append({"stage": "parse", "file": doc.metadata.filename, "error": msg})
+                    # Stored under the pdfplumber version, so the next run retries Docling
+                    doc.metadata.parser_version = parser_version(state.config, table_extractor="pdfplumber")
+            if tables is None and table_extractor:
                 try:
                     tables = table_extractor.extract_tables_from_pdf(doc_path)
-                    doc.tables = tables
-                    tables_extracted += len(tables)
                 except Exception as e:
                     logger.debug(f"Table extraction failed for {doc.metadata.filename}: {e}")
-                    doc.tables = []
+            doc.tables = tables or []
+            tables_extracted += len(doc.tables)
             
             # Extract diagrams
             if diagram_extractor:
@@ -281,6 +316,14 @@ def parse_documents(state: IngestionState) -> dict[str, Any]:
             errors.append({"stage": "parse", "file": doc.metadata.filename, "error": str(e)})
             # Skip this document, continue with next
     
+    if docling_extractor:
+        converter = docling_extractor.converter
+        logger.info(
+            f"Docling tables: {docling_tables} found, {docling_dropped} dropped by the junk filter; "
+            f"{converter.conversions} conversions ({converter.seconds:.0f}s), {converter.cache_hits} from cache, "
+            f"{docling_extractor.skipped_no_candidates} documents without table candidates skipped"
+        )
+
     success_count = len(parsed_docs)
     total_count = len(documents)
     logger.info(
@@ -509,6 +552,7 @@ def chunk_text(state: IngestionState) -> dict[str, Any]:
     chunker = TextChunker(
         chunk_size=state.config.chunk_size,
         overlap=state.config.chunk_overlap,
+        table_chunk_size=state.config.effective_table_chunk_size,
     )
     
     # Show progress bar if enabled

@@ -37,7 +37,11 @@ class IngestionConfig:
     
     # Table extraction configuration
     enable_table_extraction: bool = True
-    
+    table_extractor: str = "docling"  # "docling" (TableFormer) or "pdfplumber"
+    table_structure_mode: str = "accurate"  # Docling TableFormer mode: "accurate" or "fast"
+    table_chunk_size: int = 0  # max characters per table chunk; 0 = use chunk_size
+    docling_cache_dir: str = "./.docling_cache"  # converted Docling documents, by file hash
+
     # Change detection configuration
     enable_change_detection: bool = True
     change_detection_log_level: str = "critical"
@@ -51,6 +55,11 @@ class IngestionConfig:
     
     # Document processing configuration
     document_input_dir: str = "./documents"
+
+    @property
+    def effective_table_chunk_size(self) -> int:
+        """TABLE_CHUNK_SIZE, or CHUNK_SIZE when it is not set."""
+        return self.table_chunk_size if self.table_chunk_size > 0 else self.chunk_size
 
 
 def load_config(env_file: str | None = None) -> IngestionConfig:
@@ -96,6 +105,10 @@ def load_config(env_file: str | None = None) -> IngestionConfig:
         "EMBEDDING_MAX_RETRIES": ("EMBEDDING_MAX_RETRIES", "3"),
         "EMBEDDING_RETRY_BACKOFF_BASE": ("EMBEDDING_RETRY_BACKOFF_BASE", "2.0"),
         "ENABLE_TABLE_EXTRACTION": ("ENABLE_TABLE_EXTRACTION", "true"),
+        "TABLE_EXTRACTOR": ("TABLE_EXTRACTOR", "docling"),
+        "TABLE_STRUCTURE_MODE": ("TABLE_STRUCTURE_MODE", "accurate"),
+        "TABLE_CHUNK_SIZE": ("TABLE_CHUNK_SIZE", "0"),
+        "DOCLING_CACHE_DIR": ("DOCLING_CACHE_DIR", "./.docling_cache"),
         "ENABLE_CHANGE_DETECTION": ("ENABLE_CHANGE_DETECTION", "true"),
         "CHANGE_DETECTION_LOG_LEVEL": ("CHANGE_DETECTION_LOG_LEVEL", "critical"),
         "SHOW_PROGRESS_BAR": ("SHOW_PROGRESS_BAR", "true"),
@@ -130,7 +143,18 @@ def load_config(env_file: str | None = None) -> IngestionConfig:
     config_values["CHUNK_OVERLAP"] = int(config_values["CHUNK_OVERLAP"])
     config_values["EMBEDDING_MAX_RETRIES"] = int(config_values["EMBEDDING_MAX_RETRIES"])
     config_values["EMBEDDING_RETRY_BACKOFF_BASE"] = float(config_values["EMBEDDING_RETRY_BACKOFF_BASE"])
-    
+    config_values["TABLE_CHUNK_SIZE"] = int(config_values["TABLE_CHUNK_SIZE"] or 0)
+
+    # Validate choices
+    config_values["TABLE_EXTRACTOR"] = config_values["TABLE_EXTRACTOR"].strip().lower()
+    if config_values["TABLE_EXTRACTOR"] not in ("docling", "pdfplumber"):
+        raise ValueError(f"TABLE_EXTRACTOR must be 'docling' or 'pdfplumber', got {config_values['TABLE_EXTRACTOR']!r}")
+    config_values["TABLE_STRUCTURE_MODE"] = config_values["TABLE_STRUCTURE_MODE"].strip().lower()
+    if config_values["TABLE_STRUCTURE_MODE"] not in ("accurate", "fast"):
+        raise ValueError(
+            f"TABLE_STRUCTURE_MODE must be 'accurate' or 'fast', got {config_values['TABLE_STRUCTURE_MODE']!r}"
+        )
+
     # Convert boolean values
     config_values["ENABLE_TABLE_EXTRACTION"] = config_values["ENABLE_TABLE_EXTRACTION"].lower() == "true"
     config_values["ENABLE_CHANGE_DETECTION"] = config_values["ENABLE_CHANGE_DETECTION"].lower() == "true"
@@ -149,6 +173,10 @@ def load_config(env_file: str | None = None) -> IngestionConfig:
         chunk_size=config_values["CHUNK_SIZE"],
         chunk_overlap=config_values["CHUNK_OVERLAP"],
         enable_table_extraction=config_values["ENABLE_TABLE_EXTRACTION"],
+        table_extractor=config_values["TABLE_EXTRACTOR"],
+        table_structure_mode=config_values["TABLE_STRUCTURE_MODE"],
+        table_chunk_size=config_values["TABLE_CHUNK_SIZE"],
+        docling_cache_dir=config_values["DOCLING_CACHE_DIR"],
         enable_change_detection=config_values["ENABLE_CHANGE_DETECTION"],
         change_detection_log_level=config_values["CHANGE_DETECTION_LOG_LEVEL"],
         show_progress_bar=config_values["SHOW_PROGRESS_BAR"],

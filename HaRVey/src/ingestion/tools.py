@@ -11,8 +11,12 @@ import requests
 import chromadb
 from chromadb.config import Settings
 import hashlib
+import importlib.metadata
+import importlib.util
 import json
 import re
+import time
+from collections import defaultdict
 from datetime import datetime
 try:
     import pdfplumber
@@ -45,6 +49,37 @@ def media_kind(filename: str | Path) -> str | None:
     if ext in VIDEO_EXTS:
         return "video"
     return None
+
+
+# Parser versions, stored on every chunk. Change detection re-ingests a document
+# whose stored version differs from the current one, so bump these whenever
+# parsing or chunking changes in a way that alters the stored chunks.
+PARSER_VERSIONS = {
+    "docling": "docling-tables-v1",
+    "pdfplumber": "pdfplumber-tables-v1",
+}
+NO_TABLES_PARSER_VERSION = "no-tables-v1"
+MEDIA_PARSER_VERSION = "media-v1"  # standalone images and videos (no PDF parsing)
+
+
+def parser_version(config: Any, table_extractor: str | None = None, filename: str | None = None) -> str:
+    """
+    The parser version for documents ingested with this configuration.
+
+    Args:
+        config: IngestionConfig (table settings are read from it)
+        table_extractor: override config.table_extractor (e.g. after a fallback)
+        filename: when given, standalone images and videos get MEDIA_PARSER_VERSION
+    """
+    if filename is not None and media_kind(filename) in ("image", "video"):
+        return MEDIA_PARSER_VERSION
+    if not getattr(config, "enable_table_extraction", True):
+        return NO_TABLES_PARSER_VERSION
+    extractor = table_extractor or getattr(config, "table_extractor", "docling")
+    version = PARSER_VERSIONS.get(extractor, extractor)
+    if extractor == "docling" and getattr(config, "table_structure_mode", "accurate") != "accurate":
+        version += f"-{config.table_structure_mode}"
+    return version
 
 
 def folder_path(filename: str) -> str:
@@ -234,16 +269,18 @@ class TextChunker:
     respects document structure (paragraphs, sentences, words).
     """
     
-    def __init__(self, chunk_size: int, overlap: int) -> None:
+    def __init__(self, chunk_size: int, overlap: int, table_chunk_size: int | None = None) -> None:
         """
         Initialize the text chunker.
-        
+
         Args:
             chunk_size: Target size for each chunk (in characters)
             overlap: Overlap between consecutive chunks (in characters)
+            table_chunk_size: Max characters per table chunk (default: chunk_size)
         """
         self.chunk_size = chunk_size
         self.overlap = overlap
+        self.table_chunk_size = table_chunk_size or chunk_size
         logger.debug(f"TextChunker initialized: chunk_size={chunk_size}, overlap={overlap}")
     
     def chunk_document(
@@ -380,46 +417,110 @@ class TextChunker:
         filled = sum(1 for cell in cells if any(ch.isalnum() for ch in cell))
         return filled >= cls.MIN_TABLE_FILLED_CELLS and filled / len(cells) >= cls.MIN_TABLE_FILL_RATIO
     
+    TABLE_PART_LINE = "Table part {part} of {parts} (rows {first}–{last} of {total}):"
+
+    def split_table(self, table: TableData, prefix: str, label: str = "") -> list[str]:
+        """
+        Split a table into pieces of at most table_chunk_size characters.
+
+        Cuts only between rows. Every piece repeats all header rows (the first
+        table.header_rows rows) and is a valid markdown table on its own,
+        preceded by the prefix lines and a "Table part i of n (rows a–b of
+        total):" line; rows are numbered among the body rows. A single row too
+        long for the limit becomes a piece of its own (over the limit) and is
+        logged.
+
+        Returns:
+            The full text of each piece (one item when the table fits or has no body rows)
+        """
+        rows = table.raw_data
+        header_count = min(max(table.header_rows, 1), len(rows))
+        header, body = rows[:header_count], rows[header_count:]
+        if not body:
+            return [f"{prefix}\n{table.content}"]
+
+        total = len(body)
+        # Room for the part line at its widest (every number as long as the row total)
+        widest = self.TABLE_PART_LINE.format(part=total, parts=total, first=total, last=total, total=total)
+        budget = self.table_chunk_size - len(prefix) - len(widest) - 2  # two newlines
+        header_size = len(markdown_table(header))
+
+        groups: list[list[list[Any]]] = []
+        current: list[list[Any]] = []
+        size = header_size
+        for row in body:
+            row_size = len(markdown_row(row)) + 1  # plus its newline
+            if current and size + row_size > budget:
+                groups.append(current)
+                current, size = [], header_size
+            if not current and header_size + row_size > budget:
+                logger.info(f"A table row in {label} is longer than TABLE_CHUNK_SIZE; kept whole in its own piece")
+            current.append(row)
+            size += row_size
+        groups.append(current)
+
+        pieces: list[str] = []
+        first = 1
+        for part, group in enumerate(groups, start=1):
+            last = first + len(group) - 1
+            part_line = self.TABLE_PART_LINE.format(part=part, parts=len(groups), first=first, last=last, total=total)
+            pieces.append(f"{prefix}\n{part_line}\n{markdown_table(header + group)}")
+            first = last + 1
+        return pieces
+
     def chunk_tables(self, document: ParsedDocument, start_sequence: int) -> list[TextChunk]:
         """
-        Create one chunk per meaningful table. Tables are never split.
-        
+        Create chunks for every meaningful table.
+
+        A table whose chunk fits in table_chunk_size is one chunk. A larger one
+        is split at row boundaries (split_table), each piece repeating the
+        header rows. Every table chunk carries table_id (p{page}_t{index},
+        shared by its pieces), table_part and table_parts (1 / 1 when unsplit).
+
         Args:
             document: Parsed document with extracted tables
             start_sequence: chunk_sequence number for the first table chunk
-        
+
         Returns:
             List of table TextChunks (pages are 1-indexed)
         """
         filename = document.metadata.filename
         chunks: list[TextChunk] = []
         skipped = 0
-        
+
         for table in document.tables:
             if not self.is_meaningful_table(table):
                 skipped += 1
                 continue
-            
+
             page_number = table.page + 1  # TableData.page is 0-indexed
             path = self.section_path(table.heading_path, filename)
-            chunks.append(TextChunk(
-                content=(
-                    f"Table from {Path(filename).name}, page {page_number}:\n"
-                    f"{self.section_line(path)}\n{table.content}"
-                ),
-                metadata=ChunkMetadata(
-                    source_filename=filename,
-                    page_number=page_number,
-                    chunk_sequence=start_sequence + len(chunks),
-                    chunk_type="table",
-                    section_headings=path,
-                    table_rows=table.row_count,
-                    table_cols=table.col_count,
-                    file_hash=document.metadata.file_hash,
-                    ingested_at=document.metadata.processing_timestamp,
-                ),
-            ))
-        
+            prefix = f"Table from {Path(filename).name}, page {page_number}:\n{self.section_line(path)}"
+            whole = f"{prefix}\n{table.content}"
+            if len(whole) <= self.table_chunk_size:
+                pieces = [whole]
+            else:
+                pieces = self.split_table(table, prefix, label=f"{filename} page {page_number}")
+            table_id = f"p{page_number}_t{table.page_position}"
+            for part, content in enumerate(pieces, start=1):
+                chunks.append(TextChunk(
+                    content=content,
+                    metadata=ChunkMetadata(
+                        source_filename=filename,
+                        page_number=page_number,
+                        chunk_sequence=start_sequence + len(chunks),
+                        chunk_type="table",
+                        section_headings=path,
+                        table_rows=table.row_count,
+                        table_cols=table.col_count,
+                        table_id=table_id,
+                        table_part=part,
+                        table_parts=len(pieces),
+                        file_hash=document.metadata.file_hash,
+                        ingested_at=document.metadata.processing_timestamp,
+                    ),
+                ))
+
         if skipped:
             logger.debug(f"Skipped {skipped} junk tables in {filename}")
         return chunks
@@ -498,6 +599,7 @@ class TextChunker:
         doc_keys = filename_part_keys(Path(document.metadata.filename).name)
         for chunk in chunks:
             chunk.metadata.total_chunks = len(chunks)
+            chunk.metadata.parser_version = document.metadata.parser_version
             keys = part_keys(chunk.content)
             chunk.metadata.part_numbers = keys + [k for k in doc_keys if k not in keys]
         return chunks
@@ -822,7 +924,14 @@ class ChromaVectorStore:
                             "section_path": " > ".join(chunk.metadata.section_headings or []),
                             # "|KEY1|KEY2|" (scalar); see src/utils/part_numbers.join_keys
                             "part_numbers": join_keys(chunk.metadata.part_numbers),
+                            "parser_version": chunk.metadata.parser_version,
                         }
+                        if chunk.metadata.chunk_type == "table":
+                            metadata_dict.update({
+                                "table_id": chunk.metadata.table_id,
+                                "table_part": chunk.metadata.table_part,
+                                "table_parts": chunk.metadata.table_parts,
+                            })
                         
                         ids.append(chunk_id)
                         embeddings.append(chunk.embedding)
@@ -1211,9 +1320,18 @@ class ChromaVectorStore:
             SHA256 hash string, or None if the document is not stored
             (or was stored before hashes were persisted).
         """
+        stored = self.get_stored_metadata(filename)
+        return (stored or {}).get("file_hash") or None
+
+    def get_stored_metadata(self, filename: str) -> dict[str, Any] | None:
+        """
+        Metadata of one stored chunk of a document (file_hash, parser_version, ...), or None if not stored.
+
+        Every chunk of a document carries the same file_hash and parser_version.
+        """
         if self.collection is None:
             raise RuntimeError("Collection not initialized. Call initialize_collection() first.")
-        
+
         results = self.collection.get(
             where={"source_filename": {"$eq": filename}},
             limit=1,
@@ -1222,7 +1340,7 @@ class ChromaVectorStore:
         metadatas = results.get("metadatas") or []
         if not metadatas or not metadatas[0]:
             return None
-        return metadatas[0].get("file_hash") or None
+        return dict(metadatas[0])
     
     def delete_document(self, filename: str) -> int:
         """
@@ -1319,32 +1437,262 @@ class TableExtractor:
     def _convert_to_markdown(table_data: list[list[str]]) -> str:
         """
         Convert table to markdown format for embedding.
-        
+
         Args:
             table_data: 2D list of table cells
-        
+
         Returns:
             Markdown-formatted table string
         """
-        if not table_data or len(table_data) == 0:
-            return ""
-        
-        lines = []
-        
-        # Header row (first row)
-        header_cells = [str(cell).strip() if cell else "" for cell in table_data[0]]
-        lines.append("| " + " | ".join(header_cells) + " |")
-        
-        # Separator row
-        col_count = len(table_data[0])
-        lines.append("|" + "|".join(["---"] * col_count) + "|")
-        
-        # Data rows
-        for row in table_data[1:]:
-            row_cells = [str(cell).strip() if cell else "" for cell in row]
-            lines.append("| " + " | ".join(row_cells) + " |")
-        
-        return "\n".join(lines)
+        return markdown_table(table_data)
+
+
+def markdown_table(rows: list[list[Any]]) -> str:
+    """
+    Render rows as a markdown table: the first row, a separator, then the rest.
+
+    Further header rows (multi-level headers) follow the separator as ordinary
+    rows, so the result stays a valid markdown table.
+    """
+    if not rows:
+        return ""
+    lines = [markdown_row(rows[0]), "|" + "|".join(["---"] * len(rows[0])) + "|"]
+    lines.extend(markdown_row(row) for row in rows[1:])
+    return "\n".join(lines)
+
+
+def markdown_row(row: list[Any]) -> str:
+    """One markdown table line: "| a | b |"."""
+    return "| " + " | ".join(str(cell).strip() if cell else "" for cell in row) + " |"
+
+
+# Docling and its model packages log every page at INFO; keep them quiet.
+_DOCLING_LOGGERS = ("docling", "docling_core", "docling_ibm_models", "docling_parse", "RapidOCR")
+
+
+class DoclingConverter:
+    """
+    Runs Docling once per document and settings, and caches the result.
+
+    The converted DoclingDocument is saved as JSON in the cache directory,
+    keyed by the file hash, the Docling version and the conversion settings,
+    and reloaded when they match. Everything that uses Docling (tables, and
+    later OCR) shares one conversion per document through this class.
+    """
+
+    def __init__(self, cache_dir: Path | str = "./.docling_cache", table_mode: str = "accurate") -> None:
+        if importlib.util.find_spec("docling") is None:
+            raise ImportError("docling is not installed. Install it with: pip install docling")
+        if table_mode not in ("accurate", "fast"):
+            raise ValueError(f"table_mode must be 'accurate' or 'fast', got {table_mode!r}")
+        self.cache_dir = Path(cache_dir)
+        self.table_mode = table_mode
+        self._converter: Any = None  # built on first use (loads the models)
+        self.cache_hits = 0
+        self.conversions = 0
+        self.seconds = 0.0
+
+    @staticmethod
+    def docling_version() -> str:
+        try:
+            return importlib.metadata.version("docling")
+        except importlib.metadata.PackageNotFoundError:
+            return "unknown"
+
+    def settings_key(self) -> str:
+        """The conversion settings, as part of the cache file name."""
+        return f"docling{self.docling_version()}-tables-{self.table_mode}-noocr"
+
+    def cache_path(self, file_hash: str) -> Path:
+        return self.cache_dir / f"{file_hash}_{self.settings_key()}.json"
+
+    def _build_converter(self) -> Any:
+        import logging
+        from docling.datamodel.base_models import InputFormat
+        from docling.datamodel.pipeline_options import PdfPipelineOptions, TableFormerMode
+        from docling.document_converter import DocumentConverter, PdfFormatOption
+
+        for name in _DOCLING_LOGGERS:
+            logging.getLogger(name).setLevel(logging.WARNING)
+
+        options = PdfPipelineOptions(do_ocr=False, do_table_structure=True)
+        options.table_structure_options.mode = (
+            TableFormerMode.ACCURATE if self.table_mode == "accurate" else TableFormerMode.FAST
+        )
+        options.table_structure_options.do_cell_matching = True
+        return DocumentConverter(format_options={InputFormat.PDF: PdfFormatOption(pipeline_options=options)})
+
+    def convert(self, file_path: Path, file_hash: str | None = None) -> Any:
+        """
+        The DoclingDocument for a PDF, from the cache when possible.
+
+        Raises on conversion failure (the caller falls back to another parser).
+        """
+        from docling_core.types.doc import DoclingDocument
+
+        file_hash = file_hash or DocumentHasher.calculate_file_hash(file_path)
+        path = self.cache_path(file_hash)
+        if path.exists():
+            try:
+                document = DoclingDocument.load_from_json(path)
+                self.cache_hits += 1
+                return document
+            except Exception as e:
+                logger.warning(f"Unreadable Docling cache file {path.name}, converting again: {e}")
+
+        if self._converter is None:
+            self._converter = self._build_converter()
+
+        from docling.datamodel.base_models import ConversionStatus
+
+        started = time.monotonic()
+        result = self._converter.convert(file_path, raises_on_error=True)
+        self.seconds += time.monotonic() - started
+        self.conversions += 1
+        if result.status not in (ConversionStatus.SUCCESS, ConversionStatus.PARTIAL_SUCCESS):
+            raise RuntimeError(f"Docling conversion of {file_path.name} ended with status {result.status}")
+        if result.status == ConversionStatus.PARTIAL_SUCCESS:
+            logger.warning(f"Docling converted {file_path.name} only partially: {result.errors}")
+
+        document = result.document
+        try:
+            self.cache_dir.mkdir(parents=True, exist_ok=True)
+            tmp = path.with_suffix(".tmp")
+            document.save_as_json(tmp)
+            tmp.replace(path)  # atomic: a crash never leaves a half-written cache file
+        except Exception as e:
+            logger.warning(f"Could not cache the Docling result for {file_path.name}: {e}")
+        return document
+
+
+class DoclingTableExtractor:
+    """
+    Extract tables from PDFs with Docling's TableFormer model.
+
+    Same return type as TableExtractor (list[TableData], pages 0-indexed, bbox
+    (x0, top, x1, bottom) in PDF points with a top-left origin), so
+    extract_metadata and chunk_text treat both alike. OCR is off: TableFormer
+    reads the PDF text layer. Unlike TableExtractor, failures raise, so the
+    caller can fall back to pdfplumber for that document.
+    """
+
+    def __init__(self, converter: DoclingConverter | None = None) -> None:
+        self.converter = converter or DoclingConverter()
+        self.skipped_no_candidates = 0  # documents where no table candidate was found
+
+    @staticmethod
+    def has_table_candidates(file_path: Path) -> bool:
+        """
+        True if pdfplumber or PyMuPDF finds at least one table on any page.
+
+        This is the cheap trigger for running Docling at all: documents with
+        no table candidates are never converted.
+        """
+        if pdfplumber is not None:
+            try:
+                with pdfplumber.open(file_path) as pdf:
+                    if any(page.find_tables() for page in pdf.pages):
+                        return True
+            except Exception as e:
+                logger.debug(f"pdfplumber table check failed for {file_path.name}: {e}")
+        try:
+            import pymupdf
+            with pymupdf.open(file_path) as mu_doc:
+                return any(page.find_tables().tables for page in mu_doc)
+        except Exception as e:
+            logger.debug(f"PyMuPDF table check failed for {file_path.name}: {e}")
+            return False
+
+    def extract_tables_from_pdf(self, file_path: Path, file_hash: str | None = None) -> list[TableData]:
+        """
+        Extract all tables from a PDF.
+
+        Args:
+            file_path: Path to PDF file
+            file_hash: SHA256 of the file (cache key); calculated when omitted
+
+        Returns:
+            List of TableData objects with markdown formatting
+        """
+        if not self.has_table_candidates(file_path):
+            self.skipped_no_candidates += 1
+            return []
+        document = self.converter.convert(file_path, file_hash)
+        return self.tables_from_document(document, file_path.name)
+
+    @staticmethod
+    def _cell_text(text: str) -> str:
+        """One line per cell: multi-line cells must not break markdown rows."""
+        return " ".join(str(text or "").split()).replace("|", "\\|")
+
+    @staticmethod
+    def header_row_count(data: Any) -> int:
+        """
+        Leading rows whose filled cells are all column headers (2 for a two-level header).
+
+        A header cell that spans down through the data rows (e.g. one value
+        for every model) does not make those rows headers. At least 1,
+        because a markdown table always has a header line.
+        """
+        count = 0
+        for row in data.grid:
+            filled = [cell for cell in row if str(cell.text or "").strip()]
+            if not filled or not all(cell.column_header for cell in filled):
+                break
+            count += 1
+        return min(max(count, 1), max(data.num_rows, 1))
+
+    @classmethod
+    def tables_from_document(
+        cls, document: Any, name: str = "", pages: set[int] | None = None,
+    ) -> list[TableData]:
+        """
+        TableData for every table in a DoclingDocument.
+
+        Args:
+            document: converted DoclingDocument
+            name: file name for log messages
+            pages: only tables on these 0-indexed pages (all when None)
+        """
+        tables: list[TableData] = []
+        per_page: dict[int, int] = defaultdict(int)
+        for table in document.tables:
+            # A table of contents is a "document_index", not a data table
+            if not table.prov or str(getattr(table.label, "value", table.label)) != "table":
+                continue
+            prov = table.prov[0]
+            if len(table.prov) > 1:
+                logger.info(
+                    f"Table on pages {[p.page_no for p in table.prov]} of {name} spans several regions; "
+                    f"using the first for page and position"
+                )
+            page = prov.page_no - 1  # Docling pages are 1-indexed, TableData.page is 0-indexed
+            if pages is not None and page not in pages:
+                continue
+            rows = [[cls._cell_text(cell.text) for cell in row] for row in table.data.grid]
+            if not rows or not rows[0]:
+                continue
+
+            bbox = None
+            page_item = document.pages.get(prov.page_no)
+            if page_item is not None and page_item.size is not None:
+                # Docling usually reports a bottom-left origin; layout analysis
+                # (heading paths) works in PyMuPDF's top-left coordinates
+                box = prov.bbox.to_top_left_origin(page_height=page_item.size.height)
+                bbox = tuple(float(v) for v in box.as_tuple())
+
+            tables.append(TableData(
+                content=markdown_table(rows),
+                page=page,
+                page_position=per_page[page],
+                row_count=len(rows),
+                col_count=len(rows[0]),
+                raw_data=rows,
+                bbox=bbox,
+                header_rows=cls.header_row_count(table.data),
+            ))
+            per_page[page] += 1
+        return tables
 
 
 class DiagramExtractor:

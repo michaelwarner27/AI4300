@@ -20,6 +20,7 @@ class TableData:
     raw_data: list[list[str]]  # For future structured access
     bbox: tuple[float, float, float, float] | None = None  # (x0, top, x1, bottom) in PDF points
     heading_path: list[str] = field(default_factory=list)  # Filled in by layout analysis
+    header_rows: int = 1  # Leading rows of raw_data that are column headers (repeated on split pieces)
 
 
 @dataclass
@@ -89,6 +90,7 @@ class DocumentMetadata:
     diagram_count: int = 0
     heading_count: int = 0
     page_count: int = 0
+    parser_version: str = ""  # Set by parse_documents; copied onto every chunk
 
 
 @dataclass
@@ -123,6 +125,9 @@ class ChunkMetadata:
     # Table-specific
     table_rows: int = 0
     table_cols: int = 0
+    table_id: str = ""  # "p{page}_t{index}", stable within the document; shared by every piece of a table
+    table_part: int = 0  # 1-based piece number of a split table (1 for an unsplit table)
+    table_parts: int = 0  # number of pieces the table was split into (1 for an unsplit table)
     # Diagram-specific
     diagram_path: str = ""
     diagram_kind: str = ""  # "raster" or "vector_figure"
@@ -130,6 +135,7 @@ class ChunkMetadata:
     file_hash: str = ""  # SHA256 of the source PDF
     ingested_at: str = ""  # ISO timestamp of ingestion
     total_chunks: int = 0  # Chunks the document produced (for completeness check)
+    parser_version: str = ""  # Parser that produced the chunk; a change triggers re-ingestion
 
 
 @dataclass
