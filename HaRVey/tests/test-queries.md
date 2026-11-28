@@ -1134,22 +1134,25 @@ turns:
 
 ## DX13: Image only - Torflex arm length
 
+The p45 diagram labels the arm length from "Center of Spindle" to "Center of Axle" (image text, read by figure OCR). The p9 text gives the same distance as "center of spindle to center of inner bar"; the inner bar sits at the center of the axle, so either wording is correct (user decision, 2026-11-28).
+
 ```yaml
 verified: true
-xfail: true
 turns:
   - ask: On the Dexter Torflex articulation diagram, what two points is the arm length measured between?
     expect:
       kind: answer
       cited_any: ["Dexter Trailer Catalog V1-24 p1-100.pdf"]
-      facts: ['center of (the )?axle', 'center of (the )?spindle']
+      facts: ['center of (the )?(axle|inner bar)', 'center of (the )?spindle']
 ```
 
 ## DX14: Image only - axle label location
 
+Out of scope: the answer is where the label sits in the picture (on the tube/beam), a spatial relation that OCR text cannot give. Figure OCR does find "AXLE LABEL" on p7. Kept as a known failure (user decision, 2026-11-28).
+
 ```yaml
 verified: true
-xfail: true
+baseline_fail: out-of-scope-spatial
 turns:
   - ask: Where is the axle label on a Dexter leaf spring axle?
     expect:
@@ -1160,14 +1163,15 @@ turns:
 
 ## DX15: Image only - made in America
 
+The "DEXTER MADE IN AMERICA" logo (image text, read by figure OCR) is on many pages (15, 16, 17, 18, 37, ...), so any page of the catalog is accepted (user decision, 2026-11-28).
+
 ```yaml
 verified: true
-xfail: true
 turns:
   - ask: Are Dexter's genuine replacement brake parts made in America?
     expect:
       kind: answer
-      cited: [{file: "Dexter Trailer Catalog V1-24 p1-100.pdf", pages: [15]}]
+      cited_any: ["Dexter Trailer Catalog V1-24 p1-100.pdf"]
       facts: ['made in america|made in the (usa|u\.s)']
 ```
 

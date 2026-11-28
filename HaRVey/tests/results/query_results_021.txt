@@ -1,0 +1,217 @@
+================================================================================
+QUERY TEST RESULTS
+================================================================================
+Generated: 2026-11-28 15:51:03
+Model: Gemma-4-26B-A4B   Embeddings: Qwen3-Embedding-8B   Repeat: 3
+================================================================================
+
+PASS   DX13   3/3  Image only - Torflex arm length
+KFAIL  DX14   0/3  Image only - axle label location  [known: out-of-scope-spatial]
+              x3 says 'tube|beam'
+              x1 kind is answer
+PASS   DX15   3/3  Image only - made in America
+
+Runs passed: 6/6 (excluding expected failures)
+Failed checks by stage: none
+Expected failures: KFAIL 1
+
+
+================================================================================
+DX13: Image only - Torflex arm length
+================================================================================
+
+--- Run 1: PASS
+
+Turn 1: On the Dexter Torflex articulation diagram, what two points is the arm length measured between?
+Kind: answer   Status: response_generated   Extra searches: 1
+  [PASS] (decision) kind is answer
+  [PASS] (answer) cites one of ['Dexter Trailer Catalog V1-24 p1-100.pdf']
+  [PASS] (answer) says 'center of (the )?(axle|inner bar)'
+  [PASS] (answer) says 'center of (the )?spindle'
+
+On the Dexter torsion articulation diagram, the arm length (specifically noted as the 6.0" distance in the 0º drawing) is measured between the center of the spindle and the center of the inner bar.
+
+---
+
+Sources:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 9, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > HOW TO READ TORSION ARTICULATION DIMENSIONS > 3. What do the + marks on the curved broken line represent?): Notice the 6.0" distance from center of spindle to center of inner bar.
+
+Diagrams:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 9, raster, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > HOW TO READ TORSION ARTICULATION DIMENSIONS > 3. What do the + marks on the curved broken line represent?): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p8_img0.jpg
+
+--- Run 2: PASS
+
+Turn 1: On the Dexter Torflex articulation diagram, what two points is the arm length measured between?
+Kind: answer   Status: response_generated   Extra searches: 1
+  [PASS] (decision) kind is answer
+  [PASS] (answer) cites one of ['Dexter Trailer Catalog V1-24 p1-100.pdf']
+  [PASS] (answer) says 'center of (the )?(axle|inner bar)'
+  [PASS] (answer) says 'center of (the )?spindle'
+
+On the Dexter Torsion Articulation diagram, the arm length (specifically mentioned as the 6.0" dimension in the 0º drawing) is measured between the center of the spindle and the center of the inner bar.
+
+---
+
+Sources:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 9, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > HOW TO READ TORSION ARTICULATION DIMENSIONS > 3. What do the + marks on the curved broken line represent?): Notice the 6.0" distance from center of spindle to center of inner bar.
+
+Diagrams:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 9, raster, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > HOW TO READ TORSION ARTICULATION DIMENSIONS > 3. What do the + marks on the curved broken line represent?): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p8_img0.jpg
+
+--- Run 3: PASS
+
+Turn 1: On the Dexter Torflex articulation diagram, what two points is the arm length measured between?
+Kind: answer   Status: response_generated   Extra searches: 1
+  [PASS] (decision) kind is answer
+  [PASS] (answer) cites one of ['Dexter Trailer Catalog V1-24 p1-100.pdf']
+  [PASS] (answer) says 'center of (the )?(axle|inner bar)'
+  [PASS] (answer) says 'center of (the )?spindle'
+
+On the Dexter Torsion Articulation diagram, the arm length (specifically the distance used to determine tire movement) is measured between the center of the spindle and the center of the inner bar.
+
+---
+
+Sources:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 9, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > HOW TO READ TORSION ARTICULATION DIMENSIONS > 3. What do the + marks on the curved broken line represent?): Notice the 6.0" distance from center of spindle to center of inner bar.
+
+Diagrams:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 9, raster, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > HOW TO READ TORSION ARTICULATION DIMENSIONS > 3. What do the + marks on the curved broken line represent?): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p8_img0.jpg
+
+================================================================================
+DX14: Image only - axle label location  [known: out-of-scope-spatial]
+================================================================================
+
+--- Run 1: FAIL
+
+Turn 1: Where is the axle label on a Dexter leaf spring axle?
+Kind: insufficient   Status: insufficient_evidence_returned   Extra searches: 0
+  [FAIL] (decision) kind is answer -- got insufficient
+  [PASS] (answer) cites {'file': 'Dexter Trailer Catalog V1-24 p1-100.pdf', 'pages': [7]}
+  [FAIL] (answer) says 'tube|beam' -- not in the reply
+
+⚠️  Insufficient Information
+
+The provided documents do not specify the exact location of the axle label on a Dexter leaf spring axle. While the documents include a diagram (ref 19) that contains the text "AXLE LABEL" as part of the "Understanding Axle Measurements" section, they do not provide a descriptive location for where the label is physically placed on the axle.
+
+However, here is the most relevant document that was retrieved:
+
+  Source: Dexter Trailer Catalog V1-24 p1-100.pdf (page 7, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > AXLE MEASURMENTS > Understanding Axle Measurements)
+  Snippet: Tie Plate Shackle Bolts Equalizer SPRING CENTER OVERHANG Length Free Arch Height Loaded Arch Height Stack Height Axle Location SLIPPER LEAF SPRING…
+
+
+--- Run 2: FAIL
+
+Turn 1: Where is the axle label on a Dexter leaf spring axle?
+Kind: answer   Status: response_generated   Extra searches: 0
+  [PASS] (decision) kind is answer
+  [PASS] (answer) cites {'file': 'Dexter Trailer Catalog V1-24 p1-100.pdf', 'pages': [7]}
+  [FAIL] (answer) says 'tube|beam' -- not in the reply
+
+Based on the provided documents, the documentation for Dexter leaf spring axles includes a diagram that identifies the "AXLE LABEL" in the "Understanding Axle Measurements" section.
+
+---
+
+Sources:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 7, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > AXLE MEASURMENTS > Understanding Axle Measurements): Text in figure (OCR): AXLE LABEL
+
+Diagrams:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 7, vector_figure, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > AXLE MEASURMENTS > Understanding Axle Measurements): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p6_fig0.png
+
+--- Run 3: FAIL
+
+Turn 1: Where is the axle label on a Dexter leaf spring axle?
+Kind: answer   Status: response_generated   Extra searches: 0
+  [PASS] (decision) kind is answer
+  [PASS] (answer) cites {'file': 'Dexter Trailer Catalog V1-24 p1-100.pdf', 'pages': [7]}
+  [FAIL] (answer) says 'tube|beam' -- not in the reply
+
+The provided documents do not explicitly state the physical location of the axle label on a Dexter leaf spring axle. However, one diagram in the "Understanding Axle Measurements" section contains the text "AXLE LABEL" (ref 19), though the document text does not describe where it is located.
+
+---
+
+Sources:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 7, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > AXLE MEASURMENTS > Understanding Axle Measurements): Text in figure (OCR): AXLE LABEL
+
+Diagrams:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 7, raster, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > AXLE MEASURMENTS > Understanding Axle Measurements): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p6_img0.jpg
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 7, raster, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > AXLE MEASURMENTS > Understanding Axle Measurements): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p6_img1.jpg
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 7, raster, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > AXLE MEASURMENTS > Understanding Axle Measurements): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p6_img2.jpg
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 7, raster, WE KNOW AXLES. DEXTER® HAS THE BEST SELECTION OF AXLES AND COMPONENTS IN THE INDUSTRY. > AXLE MEASURMENTS > Understanding Axle Measurements): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p6_img3.jpg
+
+================================================================================
+DX15: Image only - made in America
+================================================================================
+
+--- Run 1: PASS
+
+Turn 1: Are Dexter's genuine replacement brake parts made in America?
+Kind: answer   Status: response_generated   Extra searches: 0
+  [PASS] (decision) kind is answer
+  [PASS] (answer) cites one of ['Dexter Trailer Catalog V1-24 p1-100.pdf']
+  [PASS] (answer) says 'made in america|made in the (usa|u\\.s)'
+
+Yes, Dexter's components and braking performance products are marked as "MADE IN AMERICA" in several diagrams within the catalog.
+
+---
+
+Sources:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 16, PREMIUM BRAKING PERFORMANCE > » Maintains optimum): DEXTER MADE IN AMERICA
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 17, PREMIUM BRAKING PERFORMANCE > » Maintains optimum): DEXTER MADE IN AMERICA
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 18, PREMIUM BRAKING PERFORMANCE > » Maintains optimum): DEXTER MADE IN AMERICA
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 37, MORE > SUPERIOR BRAKING PERFORMANCE > » Axle, brakes, and suspension): DEXTER MADE IN AMERICA
+
+Diagrams:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 16, vector_figure, PREMIUM BRAKING PERFORMANCE > » Maintains optimum): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p15_fig0.png
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 17, vector_figure, PREMIUM BRAKING PERFORMANCE > » Maintains optimum): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p16_fig1.png
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 18, vector_figure, PREMIUM BRAKING PERFORMANCE > » Maintains optimum): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p17_fig1.png
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 37, vector_figure, MORE > SUPERIOR BRAKING PERFORMANCE > » Axle, brakes, and suspension): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p36_fig1.png
+
+--- Run 2: PASS
+
+Turn 1: Are Dexter's genuine replacement brake parts made in America?
+Kind: answer   Status: response_generated   Extra searches: 0
+  [PASS] (decision) kind is answer
+  [PASS] (answer) cites one of ['Dexter Trailer Catalog V1-24 p1-100.pdf']
+  [PASS] (answer) says 'made in america|made in the (usa|u\\.s)'
+
+Yes, Dexter's products are made in America, as indicated by the "DEXTER MADE IN AMERICA" text in various diagrams within the catalog.
+
+---
+
+Sources:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 16, PREMIUM BRAKING PERFORMANCE > » Maintains optimum): Text in figure (OCR): DEXTER MADE IN AMERICA
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 17, PREMIUM BRAKING PERFORMANCE > » Maintains optimum): Text in figure (OCR): DEXTER MADE IN AMERICA
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 18, PREMIUM BRAKING PERFORMANCE > » Maintains optimum): Text in figure (OCR): DEXTER MADE IN AMERICA
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 30, MORE): Text in figure (OCR): DEXTER MADE IN AMERICA
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 37, MORE > SUPERIOR BRAKING PERFORMANCE > » Axle, brakes, and suspension): Text in figure (OCR): DEXTER MADE IN AMERICA
+
+Diagrams:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 16, vector_figure, PREMIUM BRAKING PERFORMANCE > » Maintains optimum): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p15_fig0.png
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 17, vector_figure, PREMIUM BRAKING PERFORMANCE > » Maintains optimum): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p16_fig1.png
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 18, vector_figure, PREMIUM BRAKING PERFORMANCE > » Maintains optimum): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p17_fig1.png
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 30, vector_figure, MORE): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p29_fig1.png
+
+--- Run 3: PASS
+
+Turn 1: Are Dexter's genuine replacement brake parts made in America?
+Kind: answer   Status: response_generated   Extra searches: 0
+  [PASS] (decision) kind is answer
+  [PASS] (answer) cites one of ['Dexter Trailer Catalog V1-24 p1-100.pdf']
+  [PASS] (answer) says 'made in america|made in the (usa|u\\.s)'
+
+Yes, Dexter's products are made in America, as indicated by the "DEXTER MADE IN AMERICA" text found in several diagrams throughout the catalog.
+
+---
+
+Sources:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 16, PREMIUM BRAKING PERFORMANCE > » Maintains optimum): Text in figure (OCR): DEXTER MADE IN AMERICA
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 17, PREMIUM BRAKING PERFORMANCE > » Maintains optimum): Text in figure (OCR): DEXTER MADE IN AMERICA
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 18, PREMIUM BRAKING PERFORMANCE > » Maintains optimum): Text in figure (OCR): DEXTER MADE IN AMERICA
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 30, MORE): Text in figure (OCR): DEXTER MADE IN AMERICA
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 37, MORE > SUPERIOR BRAKING PERFORMANCE > » Axle, brakes, and suspension): Text in figure (OCR): DEXTER MADE IN AMERICA
+
+Diagrams:
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 16, vector_figure, PREMIUM BRAKING PERFORMANCE > » Maintains optimum): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p15_fig0.png
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 17, vector_figure, PREMIUM BRAKING PERFORMANCE > » Maintains optimum): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p16_fig1.png
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 18, vector_figure, PREMIUM BRAKING PERFORMANCE > » Maintains optimum): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p17_fig1.png
+- Dexter Trailer Catalog V1-24 p1-100.pdf (page 30, vector_figure, MORE): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Dexter Trailer Catalog V1-24 p1-100_p29_fig1.png
