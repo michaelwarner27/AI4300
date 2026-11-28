@@ -39,8 +39,14 @@ class IngestionConfig:
     enable_table_extraction: bool = True
     table_extractor: str = "docling"  # "docling" (TableFormer) or "pdfplumber"
     table_structure_mode: str = "accurate"  # Docling TableFormer mode: "accurate" or "fast"
-    table_chunk_size: int = 0  # max characters per table chunk; 0 = use chunk_size
+    table_chunk_size: int = 2500  # max characters per table chunk; 0 = use chunk_size
     docling_cache_dir: str = "./.docling_cache"  # converted Docling documents, by file hash
+
+    # OCR for scanned pages (Docling OCR conversion; only documents with scanned pages)
+    enable_ocr: bool = True
+    ocr_engine: str = "rapidocr"  # "rapidocr" (bundled models), "easyocr" or "tesseract"
+    ocr_min_text_chars: int = 20  # a page with images and fewer non-whitespace text-layer chars is scanned
+    ocr_on_textrepair_failure: bool = False  # also full-page OCR pages whose text stays garbled
 
     # Change detection configuration
     enable_change_detection: bool = True
@@ -58,7 +64,7 @@ class IngestionConfig:
 
     @property
     def effective_table_chunk_size(self) -> int:
-        """TABLE_CHUNK_SIZE, or CHUNK_SIZE when it is not set."""
+        """TABLE_CHUNK_SIZE (default 2500), or CHUNK_SIZE when it is set to 0."""
         return self.table_chunk_size if self.table_chunk_size > 0 else self.chunk_size
 
 
@@ -107,8 +113,12 @@ def load_config(env_file: str | None = None) -> IngestionConfig:
         "ENABLE_TABLE_EXTRACTION": ("ENABLE_TABLE_EXTRACTION", "true"),
         "TABLE_EXTRACTOR": ("TABLE_EXTRACTOR", "docling"),
         "TABLE_STRUCTURE_MODE": ("TABLE_STRUCTURE_MODE", "accurate"),
-        "TABLE_CHUNK_SIZE": ("TABLE_CHUNK_SIZE", "0"),
+        "TABLE_CHUNK_SIZE": ("TABLE_CHUNK_SIZE", "2500"),
         "DOCLING_CACHE_DIR": ("DOCLING_CACHE_DIR", "./.docling_cache"),
+        "ENABLE_OCR": ("ENABLE_OCR", "true"),
+        "OCR_ENGINE": ("OCR_ENGINE", "rapidocr"),
+        "OCR_MIN_TEXT_CHARS": ("OCR_MIN_TEXT_CHARS", "20"),
+        "OCR_ON_TEXTREPAIR_FAILURE": ("OCR_ON_TEXTREPAIR_FAILURE", "false"),
         "ENABLE_CHANGE_DETECTION": ("ENABLE_CHANGE_DETECTION", "true"),
         "CHANGE_DETECTION_LOG_LEVEL": ("CHANGE_DETECTION_LOG_LEVEL", "critical"),
         "SHOW_PROGRESS_BAR": ("SHOW_PROGRESS_BAR", "true"),
@@ -144,6 +154,14 @@ def load_config(env_file: str | None = None) -> IngestionConfig:
     config_values["EMBEDDING_MAX_RETRIES"] = int(config_values["EMBEDDING_MAX_RETRIES"])
     config_values["EMBEDDING_RETRY_BACKOFF_BASE"] = float(config_values["EMBEDDING_RETRY_BACKOFF_BASE"])
     config_values["TABLE_CHUNK_SIZE"] = int(config_values["TABLE_CHUNK_SIZE"] or 0)
+    config_values["OCR_MIN_TEXT_CHARS"] = int(config_values["OCR_MIN_TEXT_CHARS"])
+    config_values["ENABLE_OCR"] = config_values["ENABLE_OCR"].lower() == "true"
+    config_values["OCR_ON_TEXTREPAIR_FAILURE"] = config_values["OCR_ON_TEXTREPAIR_FAILURE"].lower() == "true"
+    config_values["OCR_ENGINE"] = config_values["OCR_ENGINE"].strip().lower()
+    if config_values["OCR_ENGINE"] not in ("rapidocr", "easyocr", "tesseract"):
+        raise ValueError(
+            f"OCR_ENGINE must be 'rapidocr', 'easyocr' or 'tesseract', got {config_values['OCR_ENGINE']!r}"
+        )
 
     # Validate choices
     config_values["TABLE_EXTRACTOR"] = config_values["TABLE_EXTRACTOR"].strip().lower()
@@ -177,6 +195,10 @@ def load_config(env_file: str | None = None) -> IngestionConfig:
         table_structure_mode=config_values["TABLE_STRUCTURE_MODE"],
         table_chunk_size=config_values["TABLE_CHUNK_SIZE"],
         docling_cache_dir=config_values["DOCLING_CACHE_DIR"],
+        enable_ocr=config_values["ENABLE_OCR"],
+        ocr_engine=config_values["OCR_ENGINE"],
+        ocr_min_text_chars=config_values["OCR_MIN_TEXT_CHARS"],
+        ocr_on_textrepair_failure=config_values["OCR_ON_TEXTREPAIR_FAILURE"],
         enable_change_detection=config_values["ENABLE_CHANGE_DETECTION"],
         change_detection_log_level=config_values["CHANGE_DETECTION_LOG_LEVEL"],
         show_progress_bar=config_values["SHOW_PROGRESS_BAR"],

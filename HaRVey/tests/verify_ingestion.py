@@ -45,6 +45,7 @@ from src.data_models import (  # noqa: E402
     ChunkMetadata,
     DiagramMetadata,
     DocumentMetadata,
+    DocumentSection,
     IngestionState,
     ParsedDocument,
     TableData,
@@ -315,9 +316,11 @@ def test_config() -> None:
               and cfg.enable_table_extraction is True and cfg.enable_change_detection is True
               and cfg.show_progress_bar is True and cfg.chunk_size == 1000 and cfg.chunk_overlap == 100)
         check("TABLE_MIN_CONFIDENCE has been removed", not hasattr(cfg, "table_min_confidence"))
-        check("table settings default to Docling, accurate mode, table chunks of CHUNK_SIZE",
+        check("table settings default to Docling, accurate mode, table chunks of 2500",
               cfg.table_extractor == "docling" and cfg.table_structure_mode == "accurate"
-              and cfg.effective_table_chunk_size == cfg.chunk_size and cfg.docling_cache_dir == "./.docling_cache")
+              and cfg.effective_table_chunk_size == 2500 and cfg.docling_cache_dir == "./.docling_cache")
+        zero = IngestionConfig(embedding_base_url="x", embedding_model="m", embedding_api_key="k", table_chunk_size=0)
+        check("TABLE_CHUNK_SIZE=0 falls back to CHUNK_SIZE", zero.effective_table_chunk_size == zero.chunk_size)
 
         for key in managed:
             os.environ.pop(key, None)
@@ -546,6 +549,138 @@ def test_table_splitting() -> None:
     pchunks = TextChunker(chunk_size=500, overlap=50).chunk_tables(pdoc, start_sequence=0)
     check("pdfplumber tables (1 header row) are split too, with the header on every part",
           len(pchunks) > 1 and all("| Model | Volts | BTU |\n|---|---|---|" in c.content for c in pchunks))
+
+
+SCANNED_FIXTURE = ROOT / "tests" / "fixtures" / "scanned_manual.pdf"
+
+
+def _parse_to_chunks(ws: Workspace, name: str, source_pdf: Path, **overrides) -> tuple[IngestionState, list]:
+    """Run load -> parse -> metadata -> chunk on one PDF in its own docs folder."""
+    docs = ws.root / f"docs_{name}"
+    shutil.rmtree(docs, ignore_errors=True)
+    docs.mkdir()
+    shutil.copy(source_pdf, docs / f"{name}.pdf")
+    config = IngestionConfig(**{**ws.config.__dict__, "document_input_dir": str(docs),
+                                "enable_change_detection": False, **overrides})
+    state = IngestionState(config=config, show_progress_bar=False)
+    for fn in (nodes.load_documents, nodes.parse_documents, nodes.extract_metadata, nodes.chunk_text):
+        for k, v in fn(state).items():
+            setattr(state, k, v)
+    return state, state.chunks
+
+
+def test_ocr(ws: Workspace, pdf: Path) -> None:
+    section("3d. OCR path for scanned pages (Docling OCR, RapidOCR)")
+    from src.ingestion.ocr import OcrSection, _drop_pages, detect_ocr_pages, merge_sections
+
+    if not SCANNED_FIXTURE.exists():
+        check("scanned fixture exists (python tests/fixtures/make_scanned_fixture.py)", False, str(SCANNED_FIXTURE))
+        return
+
+    # --- detection
+    with pymupdf.open(SCANNED_FIXTURE) as mu_doc:
+        needs, garbled = detect_ocr_pages(mu_doc, 20)
+    check("scanned pages (images, no text layer) need OCR", needs == [True, True] and not garbled, str(needs))
+    with pymupdf.open(pdf) as mu_doc:
+        needs, _ = detect_ocr_pages(mu_doc, 20)
+    check("digital pages do not need OCR", needs == [False, False], str(needs))
+    junk = ws.root / "garbled.pdf"
+    doc = pymupdf.open()
+    doc.new_page().insert_text((72, 72), "xq7#z vbk!m qrtzpk wxk$jh zzvbnm kxqrtw vbnqzx prqzkt", fontsize=11)
+    doc.save(junk)
+    doc.close()
+    with pymupdf.open(junk) as mu_doc:
+        off, _ = detect_ocr_pages(mu_doc, 20)
+        on, garbled = detect_ocr_pages(mu_doc, 20, check_garbled=True)
+    check("OCR_ON_TEXTREPAIR_FAILURE flags a page whose text stays garbled (off by default)",
+          off == [False] and on == [True] and garbled == {0}, f"off={off} on={on}")
+
+    # --- scanned-only PDF through the pipeline
+    state, chunks = _parse_to_chunks(ws, "scanned", SCANNED_FIXTURE)
+    doc = state.documents[0] if state.documents else None
+    text = [c for c in chunks if c.metadata.chunk_type == "text"]
+    tables = [c for c in chunks if c.metadata.chunk_type == "table"]
+    check("scanned PDF is flagged page by page", doc is not None and doc.needs_ocr == [True, True])
+    check("scanned PDF produces text chunks on both pages",
+          {c.metadata.page_number for c in text} == {1, 2}, str([c.metadata.page_number for c in text]))
+    joined = " ".join(c.content for c in text)
+    check("OCR text is in the chunks",
+          "breaker" in joined and "return air filter" in joined and "capacitor" in joined, joined[:200])
+    paths = [" > ".join(c.metadata.section_headings) for c in text]
+    check("OCR headings become sections (flat path)",
+          any("SAFETY" in p for p in paths) and any("MAINTENANCE" in p for p in paths)
+          and any("TROUBLESHOOTING" in p for p in paths) and all(len(c.metadata.section_headings) == 1 for c in text),
+          str(paths))
+    check("every OCR text chunk starts with its Section line",
+          all(c.content.startswith(TextChunker.section_line(c.metadata.section_headings) + "\n") for c in text))
+    check("text in the right section (breaker under SAFETY, capacitor under TROUBLESHOOTING)",
+          any("breaker" in c.content and "SAFETY" in c.metadata.section_headings[0] for c in text)
+          and any("capacitor" in c.content and "TROUBLESHOOTING" in c.metadata.section_headings[0] for c in text))
+    check("running header and footer are dropped",
+          "ACME ROOF UNIT" not in joined and "Page 1" not in joined and "Page 2" not in joined)
+    check("OCR chunks record text_source='ocr'", bool(text) and all(c.metadata.text_source == "ocr" for c in text))
+    check("the scanned table becomes a table chunk with its section and text_source='ocr'",
+          len(tables) == 1 and "RX200" in tables[0].content and "15000 BTU" in tables[0].content
+          and "SPECIFICATIONS" in " ".join(tables[0].metadata.section_headings)
+          and tables[0].metadata.page_number == 1 and tables[0].metadata.text_source == "ocr",
+          str([(t.content[:80], t.metadata.section_headings) for t in tables]))
+
+    # --- digital PDF: no OCR at all, text_source='pdf'
+    state, chunks = _parse_to_chunks(ws, "digital", pdf)
+    ocr_cache = [p.name for p in Path(ws.config.docling_cache_dir).glob("*-ocr-*")]
+    check("a digital PDF is never OCR'd (no OCR conversion cached for it)",
+          not any(p.startswith(DocumentHasher.calculate_file_hash(pdf)) for p in ocr_cache), str(ocr_cache))
+    check("digital chunks record text_source='pdf'", all(c.metadata.text_source == "pdf" for c in chunks))
+
+    # --- ENABLE_OCR=false: a scanned PDF has no text (previous behaviour)
+    state, chunks = _parse_to_chunks(ws, "scanned_off", SCANNED_FIXTURE, enable_ocr=False)
+    check("ENABLE_OCR=false leaves scanned pages without text chunks",
+          not [c for c in chunks if c.metadata.chunk_type == "text"])
+
+    # --- mixed document: digital page 1 (fixture page 1), scanned page 2 (scanned fixture page 2)
+    mixed = ws.root / "mixed_src.pdf"
+    out = pymupdf.open()
+    with pymupdf.open(pdf) as a, pymupdf.open(SCANNED_FIXTURE) as b:
+        out.insert_pdf(a, from_page=0, to_page=0)
+        out.insert_pdf(b, from_page=1, to_page=1)
+    out.save(mixed)
+    out.close()
+    page1 = ws.root / "page1_src.pdf"
+    out = pymupdf.open()
+    with pymupdf.open(pdf) as a:
+        out.insert_pdf(a, from_page=0, to_page=0)
+    out.save(page1)
+    out.close()
+    state, chunks = _parse_to_chunks(ws, "mixed", mixed)
+    _, digital_only = _parse_to_chunks(ws, "page1", page1)
+    mixed_text = [c for c in chunks if c.metadata.chunk_type == "text"]
+    digital_text = [c.content for c in digital_only if c.metadata.chunk_type == "text"]
+    check("mixed PDF: digital page keeps the layout chunks unchanged",
+          [c.content for c in mixed_text if c.metadata.text_source == "pdf"] == digital_text)
+    scanned_part = [c for c in mixed_text if c.metadata.text_source == "ocr"]
+    check("mixed PDF: scanned page is OCR'd, after the digital sections, on page 2",
+          bool(scanned_part) and all(c.metadata.page_number == 2 for c in scanned_part)
+          and mixed_text[-1].metadata.text_source == "ocr" and "drain tubes" in " ".join(c.content for c in scanned_part))
+    check("mixed PDF: OCR headings go under the digital top-level heading",
+          all(len(c.metadata.section_headings) == 2 and c.metadata.section_headings[0] == "2. SPECIFICATIONS"
+              for c in scanned_part), str([c.metadata.section_headings for c in scanned_part]))
+
+    # --- merge_sections unit checks
+    long_digital = DocumentSection(["A"], "A\npage one text\n\npage three text", [(0, 0), (17, 2)])
+    ocr_item = OcrSection("B", DocumentSection([], "B\n\nscanned page two", [(0, 1)], "ocr"), has_body=True)
+    merged, texts = merge_sections([long_digital], [ocr_item], page_count=3, page_texts=["p1", "", "p3"],
+                                   ocr_pages={1})
+    check("a digital section spanning a scanned page is split around it",
+          [(s.path, s.text_source, s.page_offsets[0][1]) for s in merged]
+          == [(["A"], "pdf", 0), (["A", "B"], "ocr", 1), (["A"], "pdf", 2)]
+          and merged[2].text == "page three text", str([(s.path, s.text) for s in merged]))
+    check("scanned page text is filled from OCR", texts[1] == "B\n\nscanned page two", str(texts))
+    garbled_section = DocumentSection(["A"], "A\ngood\n\n#$%@ garbage", [(0, 0), (8, 1)])
+    kept = _drop_pages(garbled_section, {1})
+    check("text on OCR pages is removed from layout sections (garbled pages)",
+          kept is not None and kept.text == "A\ngood" and kept.page_offsets == [(0, 0)], repr(kept))
+    check("sections with no text on OCR pages are left as they are",
+          _drop_pages(long_digital, {5}) is long_digital)
 
 
 def test_diagrams(ws: Workspace, pdf: Path) -> list[DiagramMetadata]:
@@ -1062,10 +1197,12 @@ def test_storage_and_change_detection(ws: Workspace, pdf: Path) -> None:
 def test_parser_version(ws: Workspace) -> None:
     section("7b. parser_version (parser changes trigger re-ingestion)")
     check("parser_version depends on the table extractor and mode",
-          parser_version(ws.config) == "docling-tables-v1"
-          and parser_version(ws.config, table_extractor="pdfplumber") == "pdfplumber-tables-v1"
-          and parser_version(IngestionConfig(**{**ws.config.__dict__, "table_structure_mode": "fast"}))
-          == "docling-tables-v1-fast"
+          parser_version(ws.config) == tools.PARSER_VERSIONS["docling"] + "+ocr-v1-rapidocr"
+          and parser_version(ws.config, table_extractor="pdfplumber")
+          == tools.PARSER_VERSIONS["pdfplumber"] + "+ocr-v1-rapidocr"
+          and parser_version(IngestionConfig(**{**ws.config.__dict__, "table_structure_mode": "fast",
+                                                "enable_ocr": False}))
+          == tools.PARSER_VERSIONS["docling"] + "-fast"
           and parser_version(ws.config, filename="photo.JPG") == "media-v1")
 
     state = ws.run_pipeline()  # make sure manual.pdf is stored with the current settings
@@ -1089,7 +1226,7 @@ def test_parser_version(ws: Workspace) -> None:
         check("switching TABLE_EXTRACTOR re-ingests the unchanged file",
               "manual.pdf" in [d.metadata.filename for d in state.documents] and state.vectors_stored > 0)
         check("the new parser_version is stored",
-              ws.store().get_stored_metadata("manual.pdf").get("parser_version") == "pdfplumber-tables-v1")
+              ws.store().get_stored_metadata("manual.pdf").get("parser_version") == parser_version(ws.config))
         state = ws.run_pipeline()
         check("after re-ingestion the file is skipped again", state.documents_loaded == 0)
     finally:
@@ -1413,6 +1550,7 @@ def main() -> int:
         test_tables(pdf)
         test_docling_tables(ws, pdf)
         test_table_splitting()
+        test_ocr(ws, pdf)
         test_diagrams(ws, pdf)
         test_chunking(ws, pdf)
         test_layout(ws)

@@ -66,7 +66,7 @@ PDF, image and video files
 
 **Outputs**: List of Document objects with file metadata
 
-**Change detection**: a document is skipped only when Chroma already holds it with the same file hash **and** the same `parser_version`. The parser version comes from `parser_version()` in `src/ingestion/tools.py`: `docling-tables-v1` (with `-fast` in fast mode), `pdfplumber-tables-v1`, `no-tables-v1` when table extraction is off, and `media-v1` for images and videos. Switching `TABLE_EXTRACTOR` or the Docling mode, or bumping a version constant after a parser change, re-ingests the affected documents on the next run without `ENABLE_CHANGE_DETECTION=false`. Chunks stored before `parser_version` existed have none, so the first run after this change re-ingests every document.
+**Change detection**: a document is skipped only when Chroma already holds it with the same file hash **and** the same `parser_version`. The parser version comes from `parser_version()` in `src/ingestion/tools.py`: `docling-tables-v2` (with `-fast` in fast mode), `pdfplumber-tables-v2`, or `no-tables-v1` when table extraction is off. With `ENABLE_OCR`, `+ocr-v1-{engine}` is appended (and `-textrepair` with `OCR_ON_TEXTREPAIR_FAILURE`), e.g. `docling-tables-v2+ocr-v1-rapidocr`. Images and videos use `media-v1`. Switching `TABLE_EXTRACTOR` or the Docling mode, or bumping a version constant after a parser change, re-ingests the affected documents on the next run without `ENABLE_CHANGE_DETECTION=false`. Chunks stored before `parser_version` existed have none, so the first run after this change re-ingests every document.
 
 **Responsibilities**:
 - Scan `./documents/` and its subfolders for every file type the pipeline reads: `.pdf`, `.jpg`, `.jpeg`, `.png` and `.mp4`, in any letter case. Other files are ignored, including `.wmv` (most browsers can't play it)
@@ -128,6 +128,25 @@ PDF, image and video files
 - **Fallback:** if Docling fails on a document, its tables come from pdfplumber. The failure is logged and added to `state.errors`, and the document is stored under the pdfplumber `parser_version`, so the next run retries Docling
 - The junk filter (≥2 rows, ≥2 columns, ≥6 filled cells, ≥60% filled) applies to both extractors. `parse_documents` logs how many Docling tables it drops
 - `tests/compare_tables.py` compares the two extractors per PDF: table counts, section paths of matching tables and heading changes. `--markdown` prints both extractors' tables
+
+**OCR for scanned pages** (`src/ingestion/ocr.py`, `_run_ocr` in `nodes.py`):
+- **Detection** (`detect_ocr_pages`): a page needs OCR when its PyMuPDF text layer has fewer than `OCR_MIN_TEXT_CHARS` (default 20) non-whitespace characters **and** it has at least one image. The result is stored per page in `ParsedDocument.needs_ocr`. Documents without such pages are never OCR'd and pay no OCR cost. In the current corpus, 10 of 50 PDFs have scanned pages (e.g. MaxxFan Troubleshooting pages 6–13, the Coleman wall thermostat flowcharts on pages 12–15)
+- **Conversion:** one Docling conversion with OCR on (`do_ocr=True`, `OCR_ENGINE`, default RapidOCR), cached separately from the non-OCR conversion (`..._ocr-rapidocr.json`). For these documents it also supplies **all tables** (with `TABLE_EXTRACTOR=pdfplumber`, only the tables on scanned pages), so each document is converted once
+- **Sections** (`sections_from_docling`): items on scanned pages are walked in reading order.
+  - `title` and `section_header` items start a new section.
+  - `page_header`, `page_footer` and pictures are dropped.
+  - Text, list items and captions go into the body.
+  - Tables are recorded, so their chunks get the section's path.
+  - A run of scanned pages interrupted by a digital page starts a new section.
+- **Merge** (`merge_sections`): digital pages keep the layout sections, which are not changed. OCR sections are inserted in page order.
+  - OCR heading paths are one level (`[heading]`), or `[top-level heading, heading]` when a digital page before them has a top-level heading. Docling's own heading levels are not used.
+  - Text before the first OCR heading continues the previous section.
+  - A digital section that spans a scanned page is split around it.
+  - Diagrams on scanned pages get the section path of their page.
+- **Metadata:** chunks from OCR sections, and tables on scanned pages, store `text_source="ocr"`. Everything else stores `"pdf"`
+- **Failures:** an OCR failure is logged and added to `state.errors`. The document continues without OCR text
+- **Optional, `OCR_ON_TEXTREPAIR_FAILURE=false`:** also flag pages whose text, after `TextRepair`, is long enough but still `looks_garbled()`. Those pages are OCR'd in full (`force_full_page_ocr=True`, a separate cached conversion), and their layout text is replaced by the OCR text. In the current corpus this would affect 4 single pages
+- **Fixture:** `tests/fixtures/scanned_manual.pdf` is a 2-page synthetic manual (headings, body, a ruled table, running header and footer) rasterized to images, with no text layer. `python tests/fixtures/make_scanned_fixture.py` rebuilds it
 
 **Diagram Extraction**:
 - Embedded raster images are extracted with PyMuPDF as `{stem}_p{page}_img{N}.{ext}`, together with their position on the page. Images under 50px on either side are dropped
@@ -226,10 +245,10 @@ Neither type is OCR'd, transcribed or described by a vision model. Only the fold
 - `table` - One chunk per meaningful table, split when large (see Table splitting below). Content is `Table from {file}, page N:`, the `Section:` line, then the markdown table. A strict filter drops junk tables (drawn boxes, empty grids, labels): a table needs at least 2 rows, 2 columns, 6 cells with text, and 60% of cells filled
 - `diagram_reference` - One per diagram, captioned or not. Content lists the page, `Section:`, `Label:` (a nearby `FIG. N` line), `Text in figure:` (caption) and `Context:`, skipping empty parts. Metadata holds `diagram_path` and `diagram_kind` (`raster`, `vector_figure`, or `image_file` for a standalone image). A standalone image is the document's only chunk, and its first line is `Image: {filename}` instead of the page line
 
-Pages in all chunk metadata are 1-indexed. Each chunk also stores `file_hash`, `ingested_at`, `total_chunks` (used by `store_vectors` as a completeness check), `part_numbers` and `parser_version`.
+Pages in all chunk metadata are 1-indexed. Each chunk also stores `file_hash`, `ingested_at`, `total_chunks` (used by `store_vectors` as a completeness check), `part_numbers`, `parser_version` and `text_source` (`pdf`, or `ocr` for scanned pages).
 
 **Table splitting** (`TextChunker.chunk_tables` / `split_table`, both extractors):
-- A table whose full chunk, prefix lines included, fits in `TABLE_CHUNK_SIZE` (default `CHUNK_SIZE`) stays one chunk, in the format above
+- A table whose full chunk, prefix lines included, fits in `TABLE_CHUNK_SIZE` (default 2500; `0` means `CHUNK_SIZE`) stays one chunk, in the format above
 - A larger table is split **only between rows**. A single row longer than the limit becomes its own piece, over the limit, and is logged
 - Every piece repeats **all header rows** (`TableData.header_rows`, e.g. both rows of a two-level header). Each piece is a valid markdown table: the first header row, the separator, the other header rows, then its own rows
 - After the prefix lines, each piece has a line such as `Table part 2 of 3 (rows 11–20 of 30):`. Rows are numbered among the body rows
@@ -253,16 +272,16 @@ performance of the unit over time.
 ```
 Metadata: `chunk_type="text"`, `page_number=16`, `section_path="MAINTENANCE > A. Air Filter"`
 
-`table` (PDF page 7, Docling, first of several parts, shortened; multi-line cells are on one line):
+`table` (PDF page 7, Docling, first of two parts, shortened; multi-line cells are on one line):
 ```
 Table from Dometic 457915 Installation & Operating Instructions Manual1.pdf, page 7:
 Section: SPECIFICATIONS > A. Table - Unit Data
-Table part 1 of 3 (rows 1–7 of 19):
+Table part 1 of 2 (rows 1–11 of 19):
 | Model No. | Nominal Capacity (BTU HR) Cooling | Electrical Rating 120 Vac 60 Hz 1 ph | Compressor ...
 |---|---|---|---|...
 | 457915.70X | 13,500 | Electrical Rating 120 Vac 60 Hz 1 ph | 12.4 | ...
 ```
-Metadata: `chunk_type="table"`, `page_number=7`, `section_path="SPECIFICATIONS > A. Table - Unit Data"`, `table_id="p7_t0"`, `table_part=1`, `table_parts=3`, `part_numbers="|45791570X|457915|64031280X|640312|..."`
+Metadata: `chunk_type="table"`, `page_number=7`, `section_path="SPECIFICATIONS > A. Table - Unit Data"`, `table_id="p7_t0"`, `table_part=1`, `table_parts=2`, `part_numbers="|45791570X|457915|64031280X|640312|..."`
 
 `diagram_reference` (PDF page 18, wiring diagram whose labels were stored in a shifted font, shortened):
 ```
@@ -433,8 +452,14 @@ EMBEDDING_RETRY_BACKOFF_BASE=2           # Exponential backoff (2^attempt)
 ENABLE_TABLE_EXTRACTION=true              # Extract tables as structured data
 TABLE_EXTRACTOR=docling                   # docling (TableFormer) or pdfplumber
 TABLE_STRUCTURE_MODE=accurate             # Docling TableFormer mode: accurate or fast
-TABLE_CHUNK_SIZE=1000                     # Max chars per table chunk (default CHUNK_SIZE)
+TABLE_CHUNK_SIZE=2500                     # Max chars per table chunk (0 = CHUNK_SIZE)
 DOCLING_CACHE_DIR=./.docling_cache        # Cached Docling conversions (by file hash + settings)
+
+# OCR (scanned pages only)
+ENABLE_OCR=true                           # OCR pages with images and (almost) no text layer
+OCR_ENGINE=rapidocr                       # rapidocr (bundled models), easyocr or tesseract
+OCR_MIN_TEXT_CHARS=20                     # Fewer text-layer characters than this + images = scanned
+OCR_ON_TEXTREPAIR_FAILURE=false           # Also full-page OCR pages whose text stays garbled
 
 # Change Detection (skips documents with the same file hash AND parser_version)
 ENABLE_CHANGE_DETECTION=true              # Skip unchanged documents
@@ -568,6 +593,8 @@ def validate_chunks(state: IngestionState) -> dict[str, Any]:
 | `src/data_models.py` | Data structures (Document, TextChunk, IngestionState, TableData, DiagramMetadata) |
 | `src/ingestion/nodes.py` | 9 node function implementations (6 pipeline + 3 document management) |
 | `src/ingestion/tools.py` | Tool classes (PDFLoader, PDFParser, DocumentHasher, TableExtractor, DoclingConverter, DoclingTableExtractor, DiagramExtractor, TextChunker, EmbeddingService, ChromaVectorStore), plus `media_kind` / `folder_path` / `parser_version` / `markdown_table` and the `IMAGE_EXTS` / `VIDEO_EXTS` file types |
+| `src/ingestion/ocr.py` | OCR path for scanned pages: `detect_ocr_pages`, `sections_from_docling`, `merge_sections` |
+| `tests/fixtures/scanned_manual.pdf` | Scanned-only test PDF (built by `tests/fixtures/make_scanned_fixture.py`) |
 | `.docling_cache/` | Cached Docling conversions (`{file_hash}_{settings}.json`); safe to delete, rebuilt on the next ingest (git-ignored) |
 | `tests/compare_tables.py` | A/B comparison of the pdfplumber and Docling table extractors per PDF |
 | `src/ingestion/layout.py` | Layout analysis: TextRepair (shifted fonts), DocumentLayout (reading order), FontHeadingDetector, `analyze_document` (sections, diagram/table section paths) |

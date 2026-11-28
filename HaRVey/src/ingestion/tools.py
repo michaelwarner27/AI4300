@@ -55,11 +55,12 @@ def media_kind(filename: str | Path) -> str | None:
 # whose stored version differs from the current one, so bump these whenever
 # parsing or chunking changes in a way that alters the stored chunks.
 PARSER_VERSIONS = {
-    "docling": "docling-tables-v1",
-    "pdfplumber": "pdfplumber-tables-v1",
+    "docling": "docling-tables-v2",  # v2: TABLE_CHUNK_SIZE default 2500
+    "pdfplumber": "pdfplumber-tables-v2",
 }
 NO_TABLES_PARSER_VERSION = "no-tables-v1"
 MEDIA_PARSER_VERSION = "media-v1"  # standalone images and videos (no PDF parsing)
+OCR_PARSER_VERSION = "ocr-v1"  # scanned-page OCR path (appended with the engine when ENABLE_OCR)
 
 
 def parser_version(config: Any, table_extractor: str | None = None, filename: str | None = None) -> str:
@@ -74,11 +75,16 @@ def parser_version(config: Any, table_extractor: str | None = None, filename: st
     if filename is not None and media_kind(filename) in ("image", "video"):
         return MEDIA_PARSER_VERSION
     if not getattr(config, "enable_table_extraction", True):
-        return NO_TABLES_PARSER_VERSION
-    extractor = table_extractor or getattr(config, "table_extractor", "docling")
-    version = PARSER_VERSIONS.get(extractor, extractor)
-    if extractor == "docling" and getattr(config, "table_structure_mode", "accurate") != "accurate":
-        version += f"-{config.table_structure_mode}"
+        version = NO_TABLES_PARSER_VERSION
+    else:
+        extractor = table_extractor or getattr(config, "table_extractor", "docling")
+        version = PARSER_VERSIONS.get(extractor, extractor)
+        if extractor == "docling" and getattr(config, "table_structure_mode", "accurate") != "accurate":
+            version += f"-{config.table_structure_mode}"
+    if getattr(config, "enable_ocr", False):
+        version += f"+{OCR_PARSER_VERSION}-{getattr(config, 'ocr_engine', 'rapidocr')}"
+        if getattr(config, "ocr_on_textrepair_failure", False):
+            version += "-textrepair"
     return version
 
 
@@ -383,6 +389,7 @@ class TextChunker:
                         section_headings=path,
                         file_hash=document.metadata.file_hash,
                         ingested_at=document.metadata.processing_timestamp,
+                        text_source=section.text_source,
                     ),
                 ))
             section_start += len(section.text) + 2
@@ -518,6 +525,7 @@ class TextChunker:
                         table_parts=len(pieces),
                         file_hash=document.metadata.file_hash,
                         ingested_at=document.metadata.processing_timestamp,
+                        text_source=table.text_source,
                     ),
                 ))
 
@@ -925,6 +933,7 @@ class ChromaVectorStore:
                             # "|KEY1|KEY2|" (scalar); see src/utils/part_numbers.join_keys
                             "part_numbers": join_keys(chunk.metadata.part_numbers),
                             "parser_version": chunk.metadata.parser_version,
+                            "text_source": chunk.metadata.text_source,
                         }
                         if chunk.metadata.chunk_type == "table":
                             metadata_dict.update({
@@ -1480,17 +1489,26 @@ class DoclingConverter:
     later OCR) shares one conversion per document through this class.
     """
 
-    def __init__(self, cache_dir: Path | str = "./.docling_cache", table_mode: str = "accurate") -> None:
+    OCR_ENGINES = ("rapidocr", "easyocr", "tesseract")
+
+    def __init__(
+        self, cache_dir: Path | str = "./.docling_cache", table_mode: str = "accurate", ocr_engine: str = "rapidocr",
+    ) -> None:
         if importlib.util.find_spec("docling") is None:
             raise ImportError("docling is not installed. Install it with: pip install docling")
         if table_mode not in ("accurate", "fast"):
             raise ValueError(f"table_mode must be 'accurate' or 'fast', got {table_mode!r}")
+        if ocr_engine not in self.OCR_ENGINES:
+            raise ValueError(f"ocr_engine must be one of {self.OCR_ENGINES}, got {ocr_engine!r}")
         self.cache_dir = Path(cache_dir)
         self.table_mode = table_mode
-        self._converter: Any = None  # built on first use (loads the models)
+        self.ocr_engine = ocr_engine
+        self._converters: dict[str, Any] = {}  # by settings key, built on first use (loads the models)
         self.cache_hits = 0
         self.conversions = 0
         self.seconds = 0.0
+        self.ocr_conversions = 0
+        self.ocr_seconds = 0.0
 
     @staticmethod
     def docling_version() -> str:
@@ -1499,14 +1517,27 @@ class DoclingConverter:
         except importlib.metadata.PackageNotFoundError:
             return "unknown"
 
-    def settings_key(self) -> str:
-        """The conversion settings, as part of the cache file name."""
-        return f"docling{self.docling_version()}-tables-{self.table_mode}-noocr"
+    def settings_key(self, do_ocr: bool = False, full_page_ocr: bool = False) -> str:
+        """The conversion settings, as part of the cache file name (OCR and non-OCR never collide)."""
+        if not do_ocr:
+            ocr = "noocr"
+        else:
+            ocr = f"ocr-{self.ocr_engine}" + ("-fullpage" if full_page_ocr else "")
+        return f"docling{self.docling_version()}-tables-{self.table_mode}-{ocr}"
 
-    def cache_path(self, file_hash: str) -> Path:
-        return self.cache_dir / f"{file_hash}_{self.settings_key()}.json"
+    def cache_path(self, file_hash: str, do_ocr: bool = False, full_page_ocr: bool = False) -> Path:
+        return self.cache_dir / f"{file_hash}_{self.settings_key(do_ocr, full_page_ocr)}.json"
 
-    def _build_converter(self) -> Any:
+    def _ocr_options(self, full_page_ocr: bool) -> Any:
+        from docling.datamodel import pipeline_options as po
+
+        if self.ocr_engine == "easyocr":
+            return po.EasyOcrOptions(force_full_page_ocr=full_page_ocr)
+        if self.ocr_engine == "tesseract":
+            return po.TesseractCliOcrOptions(force_full_page_ocr=full_page_ocr)
+        return po.RapidOcrOptions(force_full_page_ocr=full_page_ocr)
+
+    def _build_converter(self, do_ocr: bool = False, full_page_ocr: bool = False) -> Any:
         import logging
         from docling.datamodel.base_models import InputFormat
         from docling.datamodel.pipeline_options import PdfPipelineOptions, TableFormerMode
@@ -1515,23 +1546,32 @@ class DoclingConverter:
         for name in _DOCLING_LOGGERS:
             logging.getLogger(name).setLevel(logging.WARNING)
 
-        options = PdfPipelineOptions(do_ocr=False, do_table_structure=True)
+        options = PdfPipelineOptions(do_ocr=do_ocr, do_table_structure=True)
         options.table_structure_options.mode = (
             TableFormerMode.ACCURATE if self.table_mode == "accurate" else TableFormerMode.FAST
         )
         options.table_structure_options.do_cell_matching = True
+        if do_ocr:
+            options.ocr_options = self._ocr_options(full_page_ocr)
         return DocumentConverter(format_options={InputFormat.PDF: PdfFormatOption(pipeline_options=options)})
 
-    def convert(self, file_path: Path, file_hash: str | None = None) -> Any:
+    def convert(
+        self, file_path: Path, file_hash: str | None = None, do_ocr: bool = False, full_page_ocr: bool = False,
+    ) -> Any:
         """
         The DoclingDocument for a PDF, from the cache when possible.
+
+        Args:
+            do_ocr: OCR bitmap regions (scanned pages); the text layer is kept elsewhere
+            full_page_ocr: OCR every page in full, ignoring the text layer (needs do_ocr)
 
         Raises on conversion failure (the caller falls back to another parser).
         """
         from docling_core.types.doc import DoclingDocument
 
         file_hash = file_hash or DocumentHasher.calculate_file_hash(file_path)
-        path = self.cache_path(file_hash)
+        key = self.settings_key(do_ocr, full_page_ocr)
+        path = self.cache_path(file_hash, do_ocr, full_page_ocr)
         if path.exists():
             try:
                 document = DoclingDocument.load_from_json(path)
@@ -1540,15 +1580,19 @@ class DoclingConverter:
             except Exception as e:
                 logger.warning(f"Unreadable Docling cache file {path.name}, converting again: {e}")
 
-        if self._converter is None:
-            self._converter = self._build_converter()
+        if key not in self._converters:
+            self._converters[key] = self._build_converter(do_ocr, full_page_ocr)
 
         from docling.datamodel.base_models import ConversionStatus
 
         started = time.monotonic()
-        result = self._converter.convert(file_path, raises_on_error=True)
-        self.seconds += time.monotonic() - started
+        result = self._converters[key].convert(file_path, raises_on_error=True)
+        elapsed = time.monotonic() - started
+        self.seconds += elapsed
         self.conversions += 1
+        if do_ocr:
+            self.ocr_seconds += elapsed
+            self.ocr_conversions += 1
         if result.status not in (ConversionStatus.SUCCESS, ConversionStatus.PARTIAL_SUCCESS):
             raise RuntimeError(f"Docling conversion of {file_path.name} ended with status {result.status}")
         if result.status == ConversionStatus.PARTIAL_SUCCESS:
@@ -1642,9 +1686,31 @@ class DoclingTableExtractor:
             count += 1
         return min(max(count, 1), max(data.num_rows, 1))
 
+    @staticmethod
+    def table_items(document: Any) -> list[tuple[Any, int, int]]:
+        """
+        (table item, 0-indexed page, position on page) for every data table, in document order.
+
+        Tables of contents (label "document_index") and tables without a
+        position or cells are left out. page_position counts only the tables
+        kept, so it matches TableData.page_position and the table_id.
+        """
+        items: list[tuple[Any, int, int]] = []
+        per_page: dict[int, int] = defaultdict(int)
+        for table in document.tables:
+            if not table.prov or str(getattr(table.label, "value", table.label)) != "table":
+                continue
+            grid = table.data.grid
+            if not grid or not grid[0]:
+                continue
+            page = table.prov[0].page_no - 1  # Docling pages are 1-indexed, TableData.page is 0-indexed
+            items.append((table, page, per_page[page]))
+            per_page[page] += 1
+        return items
+
     @classmethod
     def tables_from_document(
-        cls, document: Any, name: str = "", pages: set[int] | None = None,
+        cls, document: Any, name: str = "", pages: set[int] | None = None, ocr_pages: set[int] | None = None,
     ) -> list[TableData]:
         """
         TableData for every table in a DoclingDocument.
@@ -1653,25 +1719,19 @@ class DoclingTableExtractor:
             document: converted DoclingDocument
             name: file name for log messages
             pages: only tables on these 0-indexed pages (all when None)
+            ocr_pages: 0-indexed scanned pages; their tables get text_source "ocr"
         """
         tables: list[TableData] = []
-        per_page: dict[int, int] = defaultdict(int)
-        for table in document.tables:
-            # A table of contents is a "document_index", not a data table
-            if not table.prov or str(getattr(table.label, "value", table.label)) != "table":
-                continue
+        for table, page, position in cls.table_items(document):
             prov = table.prov[0]
             if len(table.prov) > 1:
                 logger.info(
                     f"Table on pages {[p.page_no for p in table.prov]} of {name} spans several regions; "
                     f"using the first for page and position"
                 )
-            page = prov.page_no - 1  # Docling pages are 1-indexed, TableData.page is 0-indexed
             if pages is not None and page not in pages:
                 continue
             rows = [[cls._cell_text(cell.text) for cell in row] for row in table.data.grid]
-            if not rows or not rows[0]:
-                continue
 
             bbox = None
             page_item = document.pages.get(prov.page_no)
@@ -1684,14 +1744,14 @@ class DoclingTableExtractor:
             tables.append(TableData(
                 content=markdown_table(rows),
                 page=page,
-                page_position=per_page[page],
+                page_position=position,
                 row_count=len(rows),
                 col_count=len(rows[0]),
                 raw_data=rows,
                 bbox=bbox,
                 header_rows=cls.header_row_count(table.data),
+                text_source="ocr" if ocr_pages and page in ocr_pages else "pdf",
             ))
-            per_page[page] += 1
         return tables
 
 

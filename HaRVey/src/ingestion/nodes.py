@@ -20,6 +20,7 @@ from src.ingestion.tools import (
     DocumentHasher, DiagramExtractor, TableExtractor, DoclingConverter, DoclingTableExtractor,
     media_kind, folder_path, parser_version,
 )
+from src.ingestion.ocr import detect_ocr_pages, merge_sections, sections_from_docling
 from src.utils.logging import get_logger
 
 logger = get_logger()
@@ -207,24 +208,34 @@ def parse_documents(state: IngestionState) -> dict[str, Any]:
     # available as the fallback for documents Docling fails on.
     table_extractor = None
     docling_extractor: DoclingTableExtractor | None = None
+    converter: DoclingConverter | None = None  # shared by Docling tables and OCR
     diagram_extractor = None
 
-    if state.config and state.config.enable_table_extraction:
+    tables_on = bool(state.config and state.config.enable_table_extraction)
+    want_docling = bool(state.config) and (
+        (tables_on and state.config.table_extractor == "docling") or state.config.enable_ocr
+    )
+    if want_docling:
+        try:
+            converter = DoclingConverter(
+                cache_dir=state.config.docling_cache_dir,
+                table_mode=state.config.table_structure_mode,
+                ocr_engine=state.config.ocr_engine,
+            )
+        except (ImportError, ValueError) as e:
+            logger.warning(f"Docling unavailable (tables use pdfplumber, no OCR): {e}")
+            errors.append({"stage": "parse", "error": f"Docling unavailable (tables use pdfplumber, no OCR): {e}"})
+    if tables_on:
         try:
             table_extractor = TableExtractor()
         except ImportError as e:
             logger.warning(f"TableExtractor unavailable: {e}")
-        if state.config.table_extractor == "docling":
-            try:
-                docling_extractor = DoclingTableExtractor(DoclingConverter(
-                    cache_dir=state.config.docling_cache_dir,
-                    table_mode=state.config.table_structure_mode,
-                ))
-            except (ImportError, ValueError) as e:
-                logger.warning(f"Docling unavailable, using pdfplumber for tables: {e}")
-                errors.append({"stage": "parse", "error": f"Docling unavailable, using pdfplumber: {e}"})
+        if state.config.table_extractor == "docling" and converter is not None:
+            docling_extractor = DoclingTableExtractor(converter)
     docling_tables = 0
     docling_dropped = 0
+    ocr_documents = 0
+    ocr_pages_total = 0
 
     try:
         diagram_extractor = DiagramExtractor()
@@ -267,10 +278,32 @@ def parse_documents(state: IngestionState) -> dict[str, Any]:
             doc.pages = per_page_texts
             doc.page_contents = {i: text for i, text in enumerate(per_page_texts)}
             
-            # Extract tables if enabled
             doc.metadata.parser_version = parser_version(state.config)
+
+            # Scanned pages: one Docling OCR conversion gives their sections and
+            # the document's tables. Documents without such pages skip OCR entirely.
+            ocr_pages: set[int] = set()
+            ocr_document = None
+            if converter is not None and state.config.enable_ocr:
+                ocr_pages, ocr_document = _run_ocr(doc, doc_path, converter, state.config, errors)
+                if ocr_pages:
+                    ocr_documents += 1
+                    ocr_pages_total += len(ocr_pages)
+
+            # Extract tables if enabled
             tables: list[TableData] | None = None
-            if docling_extractor:
+            if tables_on and ocr_document is not None:
+                if docling_extractor:
+                    tables = DoclingTableExtractor.tables_from_document(
+                        ocr_document, doc.metadata.filename, ocr_pages=ocr_pages)
+                    docling_tables += len(tables)
+                    docling_dropped += sum(1 for t in tables if not TextChunker.is_meaningful_table(t))
+                elif table_extractor:
+                    # pdfplumber for the text layer, Docling for the scanned pages
+                    tables = [t for t in table_extractor.extract_tables_from_pdf(doc_path) if t.page not in ocr_pages]
+                    tables += DoclingTableExtractor.tables_from_document(
+                        ocr_document, doc.metadata.filename, pages=ocr_pages, ocr_pages=ocr_pages)
+            if tables is None and docling_extractor:
                 try:
                     tables = docling_extractor.extract_tables_from_pdf(doc_path, doc.metadata.file_hash or None)
                     docling_tables += len(tables)
@@ -317,11 +350,15 @@ def parse_documents(state: IngestionState) -> dict[str, Any]:
             # Skip this document, continue with next
     
     if docling_extractor:
-        converter = docling_extractor.converter
         logger.info(
             f"Docling tables: {docling_tables} found, {docling_dropped} dropped by the junk filter; "
-            f"{converter.conversions} conversions ({converter.seconds:.0f}s), {converter.cache_hits} from cache, "
             f"{docling_extractor.skipped_no_candidates} documents without table candidates skipped"
+        )
+    if converter is not None and (converter.conversions or converter.cache_hits):
+        logger.info(
+            f"Docling: {converter.conversions} conversions ({converter.seconds:.0f}s), "
+            f"{converter.cache_hits} from cache; OCR: {ocr_documents} documents with {ocr_pages_total} "
+            f"scanned/unreadable pages, {converter.ocr_conversions} OCR conversions ({converter.ocr_seconds:.0f}s)"
         )
 
     success_count = len(parsed_docs)
@@ -339,6 +376,52 @@ def parse_documents(state: IngestionState) -> dict[str, Any]:
         "errors": errors,
         "status": "documents_parsed",
     }
+
+
+def _run_ocr(
+    doc: ParsedDocument, doc_path: Path, converter: DoclingConverter, config: Any, errors: list[dict],
+) -> tuple[set[int], Any]:
+    """
+    Detect pages that need OCR and, if there are any, OCR the document with Docling.
+
+    Sets doc.needs_ocr (per page) and doc.ocr_sections. Returns the 0-indexed
+    OCR pages and the OCR DoclingDocument (None when no page needs OCR or the
+    conversion failed; a failure is logged and added to errors, and the
+    document continues without OCR text).
+    """
+    import pymupdf
+
+    try:
+        with pymupdf.open(doc_path) as mu_doc:
+            needs, garbled = detect_ocr_pages(
+                mu_doc, config.ocr_min_text_chars, check_garbled=config.ocr_on_textrepair_failure)
+    except Exception as e:
+        logger.debug(f"OCR page detection failed for {doc.metadata.filename}: {e}")
+        return set(), None
+    doc.needs_ocr = needs
+    pages = {i for i, flag in enumerate(needs) if flag}
+    if not pages:
+        return set(), None
+
+    file_hash = doc.metadata.file_hash or None
+    try:
+        ocr_document = converter.convert(doc_path, file_hash, do_ocr=True)
+        scanned = pages - garbled
+        sections = sections_from_docling(ocr_document, scanned) if scanned else []
+        if garbled:
+            # Text layer present but unreadable: OCR those pages in full, ignoring the text layer
+            full = converter.convert(doc_path, file_hash, do_ocr=True, full_page_ocr=True)
+            for item in sections_from_docling(full, garbled):
+                item.tables = []  # table positions refer to the other conversion
+                sections.append(item)
+            sections.sort(key=lambda s: s.first_page)
+        doc.ocr_sections = sections
+        return pages, ocr_document
+    except Exception as e:
+        msg = f"OCR failed for {len(pages)} page(s), continuing without OCR text: {e}"
+        logger.warning(f"{doc.metadata.filename}: {msg}")
+        errors.append({"stage": "parse", "file": doc.metadata.filename, "error": msg})
+        return set(), None
 
 
 def _parse_media(doc: ParsedDocument, doc_path: Path, kind: str, diagram_extractor: DiagramExtractor | None) -> None:
@@ -494,14 +577,22 @@ def _analyze_layout(doc: ParsedDocument, state: IngestionState) -> list[str] | N
         return None
 
     doc.headings = analysis.headings
-    if any(section.text.strip() for section in analysis.sections):
+    sections, page_texts = analysis.sections, analysis.page_texts
+    if doc.ocr_sections:
+        # Scanned pages: sections built from the Docling OCR conversion, merged in page order
+        ocr_pages = {i for i, flag in enumerate(doc.needs_ocr) if flag}
+        sections, page_texts = merge_sections(
+            sections, doc.ocr_sections, page_count=len(page_texts), page_texts=page_texts,
+            tables=doc.tables, diagrams=doc.diagrams, ocr_pages=ocr_pages,
+        )
+    if any(section.text.strip() for section in sections):
         # Layout text replaces pypdf's: column-aware reading order, decoded fonts,
         # no overprint copies or running headers/footers. pypdf text stays only
-        # when layout analysis finds no text at all.
-        doc.sections = analysis.sections
-        doc.content = "\n\n".join(section.text for section in analysis.sections)
-        doc.pages = analysis.page_texts
-        doc.page_contents = {i: text for i, text in enumerate(analysis.page_texts)}
+        # when layout analysis (and OCR) finds no text at all.
+        doc.sections = sections
+        doc.content = "\n\n".join(section.text for section in sections)
+        doc.pages = page_texts
+        doc.page_contents = {i: text for i, text in enumerate(page_texts)}
     seen: set[str] = set()
     texts: list[str] = []
     for heading in analysis.headings:

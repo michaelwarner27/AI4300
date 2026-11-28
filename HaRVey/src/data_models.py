@@ -21,6 +21,7 @@ class TableData:
     bbox: tuple[float, float, float, float] | None = None  # (x0, top, x1, bottom) in PDF points
     heading_path: list[str] = field(default_factory=list)  # Filled in by layout analysis
     header_rows: int = 1  # Leading rows of raw_data that are column headers (repeated on split pieces)
+    text_source: str = "pdf"  # "pdf" (text layer) or "ocr" (table on a scanned page)
 
 
 @dataclass
@@ -44,6 +45,7 @@ class DocumentSection:
     path: list[str]  # Heading path, outermost first
     text: str  # Section text, starting with its own heading line
     page_offsets: list[tuple[int, int]] = field(default_factory=list)  # (char offset, 0-indexed page)
+    text_source: str = "pdf"  # "pdf" (layout analysis of the text layer) or "ocr" (Docling OCR of a scanned page)
 
     def page_at(self, offset: int) -> int:
         """0-indexed page of the character at offset within this section's text."""
@@ -106,6 +108,8 @@ class ParsedDocument:
     diagrams: list[DiagramMetadata] = field(default_factory=list)
     headings: list[SectionHeading] = field(default_factory=list)  # Positioned headings, reading order
     sections: list[DocumentSection] = field(default_factory=list)  # Text split at headings (layout analysis)
+    needs_ocr: list[bool] = field(default_factory=list)  # Per page (0-indexed): scanned, or text unreadable
+    ocr_sections: list[Any] = field(default_factory=list)  # OcrSection list for needs_ocr pages (src/ingestion/ocr.py)
 
 
 @dataclass
@@ -136,6 +140,7 @@ class ChunkMetadata:
     ingested_at: str = ""  # ISO timestamp of ingestion
     total_chunks: int = 0  # Chunks the document produced (for completeness check)
     parser_version: str = ""  # Parser that produced the chunk; a change triggers re-ingestion
+    text_source: str = "pdf"  # "pdf" (text layer), "ocr" (scanned page) or "pdf+ocr" (figure with OCR text)
 
 
 @dataclass
