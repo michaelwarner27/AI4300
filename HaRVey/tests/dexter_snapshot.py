@@ -38,7 +38,9 @@ import pymupdf  # noqa: E402
 import yaml  # noqa: E402
 
 from src.config import load_config  # noqa: E402
-from src.ingestion.tools import ChromaVectorStore, TableExtractor, TextChunker  # noqa: E402
+from src.ingestion.tools import (  # noqa: E402
+    ChromaVectorStore, DoclingConverter, DoclingTableExtractor, TableExtractor, TextChunker,
+)
 
 DEFAULT_FILE = "Dexter Trailer Catalog V1-24 p1-100.pdf"
 PROBES = ROOT / "tests" / "dexter-ground-truth" / "probes.yaml"
@@ -75,9 +77,18 @@ def kind(meta: dict) -> str:
 
 # --- Measures ---------------------------------------------------------------
 
-def table_pipeline(pdf_path: Path, chunks: list[dict]) -> dict:
-    """Extracted -> kept by the junk filter -> stored, in total and per page."""
-    extracted = TableExtractor().extract_tables_from_pdf(pdf_path)
+def table_pipeline(pdf_path: Path, chunks: list[dict], config=None) -> dict:
+    """
+    Extracted -> kept by the junk filter -> stored, in total and per page.
+
+    Uses the configured TABLE_EXTRACTOR (Docling reads the ingestion cache).
+    'stored' counts table chunks; 'stored_tables' counts tables (split parts share a table_id).
+    """
+    if config is not None and config.table_extractor == "docling":
+        converter = DoclingConverter(cache_dir=config.docling_cache_dir, table_mode=config.table_structure_mode)
+        extracted = DoclingTableExtractor(converter).extract_tables_from_pdf(pdf_path)
+    else:
+        extracted = TableExtractor().extract_tables_from_pdf(pdf_path)
     kept = [t for t in extracted if TextChunker.is_meaningful_table(t)]
     stored = [c for c in chunks if c["kind"] == "table"]
 
@@ -98,6 +109,8 @@ def table_pipeline(pdf_path: Path, chunks: list[dict]) -> dict:
         "kept_by_filter": len(kept),
         "dropped_by_filter": len(extracted) - len(kept),
         "stored": len(stored),
+        "stored_tables": len({(c["page"], c["meta"].get("table_id") or c["meta"].get("chunk_sequence"))
+                              for c in stored}),
         "header_only_stored": len(header_only),
         "header_only_pages": sorted(set(header_only)),
         "largest_chunk_chars": len(largest["text"]) if largest else 0,
@@ -302,7 +315,7 @@ def snapshot(label: str, filename: str) -> Path:
             "diagram_files_on_disk": sum(1 for p in diagram_files if Path(p).exists() or (ROOT / p).exists()),
             "part_numbers": len(part_numbers),
         },
-        "tables": table_pipeline(pdf_path, chunks),
+        "tables": table_pipeline(pdf_path, chunks, config),
         "page_tags": page_tag_accuracy(chunks, page_text),
         "sections": section_accuracy(chunks, page_text),
         "noise": noise(chunks),

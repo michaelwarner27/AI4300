@@ -14,14 +14,15 @@ Besides PDFs, the manual collection includes some standalone images (`.jpg`, `.j
 PDF, image and video files
     ↓
 ┌─────────────────────────┐
-│  load_documents         │ Discover PDFs, images, videos;
-│                         │ calculate hashes (skip unchanged)
+│  load_documents         │ Discover PDFs, images, videos; calculate
+│                         │ hashes (skip unchanged hash + parser_version)
 └─────────────┬───────────┘
               ↓
 ┌─────────────────────────┐
 │  parse_documents        │ Extract text, tables, diagrams
-│                         │ (pypdf + pdfplumber + PyMuPDF)
-└─────────────┬───────────┘
+│                         │ (pypdf + Docling TableFormer [pdfplumber
+│                         │  fallback] + PyMuPDF)
+└─────────────┬───────────┘     ↕ .docling_cache/ (by file hash)
               ↓
 ┌─────────────────────────┐
 │  extract_metadata       │ Layout analysis: headings, reading order,
@@ -65,6 +66,8 @@ PDF, image and video files
 
 **Outputs**: List of Document objects with file metadata
 
+**Change detection**: a document is skipped only when Chroma already holds it with the same file hash **and** the same `parser_version`. The parser version comes from `parser_version()` in `src/ingestion/tools.py`: `docling-tables-v1` (with `-fast` in fast mode), `pdfplumber-tables-v1`, `no-tables-v1` when table extraction is off, and `media-v1` for images and videos. Switching `TABLE_EXTRACTOR` or the Docling mode, or bumping a version constant after a parser change, re-ingests the affected documents on the next run without `ENABLE_CHANGE_DETECTION=false`. Chunks stored before `parser_version` existed have none, so the first run after this change re-ingests every document.
+
 **Responsibilities**:
 - Scan `./documents/` and its subfolders for every file type the pipeline reads: `.pdf`, `.jpg`, `.jpeg`, `.png` and `.mp4`, in any letter case. Other files are ignored, including `.wmv` (most browsers can't play it)
 - Extract document-level metadata (filename, page count, timestamps). Images and videos get `total_pages=1` and no PDF metadata
@@ -88,7 +91,8 @@ PDF, image and video files
 
 **Responsibilities**:
 - Extract text from each PDF page using pypdf. This text is a fallback: `extract_metadata` replaces it with layout-ordered text when layout analysis succeeds
-- Extract structured table data and each table's position (bbox) using pdfplumber (if enabled)
+- Extract structured table data and each table's position (bbox) with Docling's TableFormer model (`TABLE_EXTRACTOR=docling`, default) or pdfplumber (`TABLE_EXTRACTOR=pdfplumber`), if enabled. See Table Extraction below
+- Set `parser_version` on the document (copied onto every chunk)
 - Extract diagrams as viewable image files into `extracted_diagrams/` (see Diagram Extraction below)
 - Preserve page boundaries and text structure
 - Extract optional metadata (author, creation date) from PDF properties
@@ -97,13 +101,33 @@ PDF, image and video files
 
 **Configuration**:
 - `ENABLE_TABLE_EXTRACTION=true` - Extract tables as structured data
+- `TABLE_EXTRACTOR=docling` - `docling` (TableFormer) or `pdfplumber`
+- `TABLE_STRUCTURE_MODE=accurate` - Docling TableFormer mode, `accurate` or `fast`
+- `DOCLING_CACHE_DIR=./.docling_cache` - cached Docling conversions
 
 **Key Functions**:
 - Uses `pypdf` library for fallback text extraction
-- Uses `pdfplumber` for table detection and extraction
+- Uses Docling (`DoclingTableExtractor`) or `pdfplumber` (`TableExtractor`) for table detection and extraction
 - Uses `PyMuPDF` for diagram extraction (`pypdf` for raster images only if PyMuPDF is missing)
 - Maintains per-page text organization
 - Handles encoding issues and malformed PDFs. Text stored in fonts whose character codes are shifted by 29 (e.g. `7+(50267$7` for `THERMOSTAT`) is detected per font and page, and decoded (`TextRepair` in `src/ingestion/layout.py`)
+
+**Table Extraction**:
+- `DoclingTableExtractor` (`src/ingestion/tools.py`) returns the same `list[TableData]` as the pdfplumber `TableExtractor`, so `extract_metadata` and `chunk_text` treat both alike. pdfplumber returned tables without ruled lines as one-row fragments that the junk filter dropped. Docling returns whole tables, with merged cells filled in and multi-line cells on one line
+- **When Docling runs:** only for PDFs where pdfplumber or PyMuPDF `find_tables()` finds at least one table candidate. Documents without candidates are never converted
+- **Settings:** OCR off (`do_ocr=False`; TableFormer reads the PDF text layer), `TableFormerMode.ACCURATE` (or `FAST`), cell matching on
+- **Fields:**
+  - `page` is 0-indexed (Docling's `prov.page_no` minus 1)
+  - `bbox` is converted from Docling's bottom-left origin to top-left PDF points, because layout analysis assigns `heading_path` in PyMuPDF coordinates
+  - `raw_data` comes from the table grid. Cells spanning several columns repeat their text in each column
+  - `header_rows` counts the leading rows whose filled cells are all column headers (2 for a two-level header such as the Torflex `START ANGLE` / `TIRE` rows). pdfplumber tables get 1
+  - `content` is compact markdown built from the grid (`| a | b |`), not Docling's padded `export_to_markdown()`
+- Tables of contents (Docling label `document_index`) are skipped
+- A table spanning several regions (several `prov` entries) uses the first for page and bbox. This is logged, and cross-page merging is not attempted
+- **Cache:** `DoclingConverter` runs one conversion per document and saves the `DoclingDocument` as JSON in `DOCLING_CACHE_DIR`, named `{file_hash}_docling{version}-tables-{mode}-noocr.json`. Later runs reload it, so ACCURATE mode (several seconds per page on CPU) is paid once per document
+- **Fallback:** if Docling fails on a document, its tables come from pdfplumber. The failure is logged and added to `state.errors`, and the document is stored under the pdfplumber `parser_version`, so the next run retries Docling
+- The junk filter (≥2 rows, ≥2 columns, ≥6 filled cells, ≥60% filled) applies to both extractors. `parse_documents` logs how many Docling tables it drops
+- `tests/compare_tables.py` compares the two extractors per PDF: table counts, section paths of matching tables and heading changes. `--markdown` prints both extractors' tables
 
 **Diagram Extraction**:
 - Embedded raster images are extracted with PyMuPDF as `{stem}_p{page}_img{N}.{ext}`, together with their position on the page. Images under 50px on either side are dropped
@@ -199,10 +223,18 @@ Neither type is OCR'd, transcribed or described by a vision model. Only the fold
 
 **Chunk Types** (`chunk_sequence` runs continuously across all three, so chunk IDs stay unique):
 - `text` - Section text, split to fit `CHUNK_SIZE`. Content is the `Section:` line followed by the text. Each video is one `text` chunk whose text starts with `Video:`
-- `table` - One chunk per meaningful table, never split. Content is `Table from {file}, page N:`, the `Section:` line, then the markdown table. A strict filter drops junk tables (drawn boxes, empty grids, labels): a table needs at least 2 rows, 2 columns, 6 cells with text, and 60% of cells filled
+- `table` - One chunk per meaningful table, split when large (see Table splitting below). Content is `Table from {file}, page N:`, the `Section:` line, then the markdown table. A strict filter drops junk tables (drawn boxes, empty grids, labels): a table needs at least 2 rows, 2 columns, 6 cells with text, and 60% of cells filled
 - `diagram_reference` - One per diagram, captioned or not. Content lists the page, `Section:`, `Label:` (a nearby `FIG. N` line), `Text in figure:` (caption) and `Context:`, skipping empty parts. Metadata holds `diagram_path` and `diagram_kind` (`raster`, `vector_figure`, or `image_file` for a standalone image). A standalone image is the document's only chunk, and its first line is `Image: {filename}` instead of the page line
 
-Pages in all chunk metadata are 1-indexed. Each chunk also stores `file_hash`, `ingested_at`, `total_chunks` (used by `store_vectors` as a completeness check) and `part_numbers`.
+Pages in all chunk metadata are 1-indexed. Each chunk also stores `file_hash`, `ingested_at`, `total_chunks` (used by `store_vectors` as a completeness check), `part_numbers` and `parser_version`.
+
+**Table splitting** (`TextChunker.chunk_tables` / `split_table`, both extractors):
+- A table whose full chunk, prefix lines included, fits in `TABLE_CHUNK_SIZE` (default `CHUNK_SIZE`) stays one chunk, in the format above
+- A larger table is split **only between rows**. A single row longer than the limit becomes its own piece, over the limit, and is logged
+- Every piece repeats **all header rows** (`TableData.header_rows`, e.g. both rows of a two-level header). Each piece is a valid markdown table: the first header row, the separator, the other header rows, then its own rows
+- After the prefix lines, each piece has a line such as `Table part 2 of 3 (rows 11–20 of 30):`. Rows are numbered among the body rows
+- Every table chunk stores `table_id` (`p{page}_t{index}`, stable within the document), `table_part` and `table_parts`. Unsplit tables get `1` / `1`
+- The parts are consecutive `chunk_sequence`s with the same section. On the query side, `_add_table_parts` (`src/query/nodes.py`) fetches the other parts by `table_id` whenever one part is retrieved, in both the first retrieval and `search_documents`. `read_section` already returns every part, because they share the section
 
 **Example chunks** (Dometic manual, PDF page 16, a two-column page):
 
@@ -221,19 +253,16 @@ performance of the unit over time.
 ```
 Metadata: `chunk_type="text"`, `page_number=16`, `section_path="MAINTENANCE > A. Air Filter"`
 
-`table` (PDF page 7, shortened; cells keep their line breaks from the PDF):
+`table` (PDF page 7, Docling, first of several parts, shortened; multi-line cells are on one line):
 ```
 Table from Dometic 457915 Installation & Operating Instructions Manual1.pdf, page 7:
 Section: SPECIFICATIONS > A. Table - Unit Data
-| Model No. | Nominal
-Capacity
-(BTU HR)
-Cooling | Electrical
-Rating
-120 Vac
-60 Hz 1 ph | Compressor ...
+Table part 1 of 3 (rows 1–7 of 19):
+| Model No. | Nominal Capacity (BTU HR) Cooling | Electrical Rating 120 Vac 60 Hz 1 ph | Compressor ...
+|---|---|---|---|...
+| 457915.70X | 13,500 | Electrical Rating 120 Vac 60 Hz 1 ph | 12.4 | ...
 ```
-Metadata: `chunk_type="table"`, `page_number=7`, `section_path="SPECIFICATIONS > A. Table - Unit Data"`, `part_numbers="|45791570X|457915|64031280X|640312|..."`
+Metadata: `chunk_type="table"`, `page_number=7`, `section_path="SPECIFICATIONS > A. Table - Unit Data"`, `table_id="p7_t0"`, `table_part=1`, `table_parts=3`, `part_numbers="|45791570X|457915|64031280X|640312|..."`
 
 `diagram_reference` (PDF page 18, wiring diagram whose labels were stored in a shifted font, shortened):
 ```
@@ -402,8 +431,12 @@ EMBEDDING_RETRY_BACKOFF_BASE=2           # Exponential backoff (2^attempt)
 
 # Table Extraction
 ENABLE_TABLE_EXTRACTION=true              # Extract tables as structured data
+TABLE_EXTRACTOR=docling                   # docling (TableFormer) or pdfplumber
+TABLE_STRUCTURE_MODE=accurate             # Docling TableFormer mode: accurate or fast
+TABLE_CHUNK_SIZE=1000                     # Max chars per table chunk (default CHUNK_SIZE)
+DOCLING_CACHE_DIR=./.docling_cache        # Cached Docling conversions (by file hash + settings)
 
-# Change Detection
+# Change Detection (skips documents with the same file hash AND parser_version)
 ENABLE_CHANGE_DETECTION=true              # Skip unchanged documents
 CHANGE_DETECTION_LOG_LEVEL=critical       # Log level for warnings
 
@@ -534,7 +567,9 @@ def validate_chunks(state: IngestionState) -> dict[str, Any]:
 | `src/config.py` | Configuration loading from .env (enhanced with retry, table, change-detection options) |
 | `src/data_models.py` | Data structures (Document, TextChunk, IngestionState, TableData, DiagramMetadata) |
 | `src/ingestion/nodes.py` | 9 node function implementations (6 pipeline + 3 document management) |
-| `src/ingestion/tools.py` | Tool classes (PDFLoader, PDFParser, DocumentHasher, TableExtractor, DiagramExtractor, TextChunker, EmbeddingService, ChromaVectorStore), plus `media_kind` / `folder_path` and the `IMAGE_EXTS` / `VIDEO_EXTS` file types |
+| `src/ingestion/tools.py` | Tool classes (PDFLoader, PDFParser, DocumentHasher, TableExtractor, DoclingConverter, DoclingTableExtractor, DiagramExtractor, TextChunker, EmbeddingService, ChromaVectorStore), plus `media_kind` / `folder_path` / `parser_version` / `markdown_table` and the `IMAGE_EXTS` / `VIDEO_EXTS` file types |
+| `.docling_cache/` | Cached Docling conversions (`{file_hash}_{settings}.json`); safe to delete, rebuilt on the next ingest (git-ignored) |
+| `tests/compare_tables.py` | A/B comparison of the pdfplumber and Docling table extractors per PDF |
 | `src/ingestion/layout.py` | Layout analysis: TextRepair (shifted fonts), DocumentLayout (reading order), FontHeadingDetector, `analyze_document` (sections, diagram/table section paths) |
 | `src/ingestion/graph.py` | LangGraph pipeline definition with new nodes and edges |
 | `src/utils/logging.py` | Logging configuration |
@@ -742,6 +777,15 @@ This is the recommended approach for most document updates.
 - Verify `EMBEDDING_BASE_URL` is accessible
 - Check API key is valid
 - Ensure embedding service is running
+
+**First ingest after enabling Docling is slow / downloads files**
+- The first Docling run downloads the layout and TableFormer model weights (a few hundred MB, to `~/.cache`) and needs network access once
+- On CPU, ACCURATE mode takes several seconds per page (about 7 s on the Dexter catalog). Each document is converted once. Later runs read `.docling_cache/`, and change detection skips unchanged documents
+- For a faster first pass, set `TABLE_STRUCTURE_MODE=fast`. This changes `parser_version`, so switching back re-ingests
+- Documents Docling fails on fall back to pdfplumber, with an entry in `state.errors`. They are retried on the next run
+
+**Many documents re-ingest at once**
+- Expected after a `parser_version` change: switching `TABLE_EXTRACTOR` or `TABLE_STRUCTURE_MODE`, a version bump, or the first run after `parser_version` was added. To re-ingest only some top-level documents first, symlink them into an empty folder and run `DOCUMENT_INPUT_DIR=<folder> python ingestion_main.py`. Stored names are paths relative to the input folder, so they stay the same
 
 **Error: "Chroma connection failed"**
 - Verify `CHROMA_PERSIST_DIRECTORY` path exists or is writable

@@ -26,8 +26,12 @@ Cells are compared after lower-casing, collapsing whitespace and unifying quote 
 dash characters. A cell must match a whole extracted cell; values merged into one
 cell or split across cells count as lost.
 
-When the table extractor changes (e.g. Docling), the 'extracted' stage uses
-whatever extract_pieces() returns, so update that one function.
+The 'extracted' stage scores the configured TABLE_EXTRACTOR (Docling by default,
+read from the ingestion cache). The parts of a split table are joined back into
+one piece for the 'stored' stage, and two splitting checks run on every split
+table of the document:
+    header_repeated  every piece carries all of the table's header rows
+    no_row_cut       no row is divided between pieces (joined bodies equal the table)
 """
 
 from __future__ import annotations
@@ -46,7 +50,9 @@ import pymupdf  # noqa: E402
 import yaml  # noqa: E402
 
 from src.config import load_config  # noqa: E402
-from src.ingestion.tools import ChromaVectorStore, TableExtractor, TextChunker  # noqa: E402
+from src.ingestion.tools import (  # noqa: E402
+    ChromaVectorStore, DoclingConverter, DoclingTableExtractor, TableExtractor, TextChunker,
+)
 
 GROUND_TRUTH = ROOT / "tests" / "dexter-ground-truth" / "tables.yaml"
 RESULTS = ROOT / "tests" / "results" / "dexter"
@@ -57,14 +63,25 @@ METRICS = ("found", "fragments", "row_recall", "cell_accuracy", "header_kept")
 def norm(text) -> str:
     text = str(text or "")
     text = text.replace("”", '"').replace("“", '"').replace("″", '"').replace("''", '"')
-    text = text.replace("–", "-").replace("−", "-")
+    text = text.replace("–", "-").replace("−", "-").replace("—", "-")
     return re.sub(r"\s+", " ", text).strip().lower()
 
 
 # --- Pieces: each is a list of rows, each row a list of normalised cells ------
 
-def extract_pieces(pdf_path: Path) -> list:
-    """The pipeline's current table extractor (pdfplumber). Returns TableData objects."""
+def extractor_name(config) -> str:
+    return "Docling (DoclingTableExtractor)" if config.table_extractor == "docling" else "pdfplumber (TableExtractor)"
+
+
+def extract_pieces(pdf_path: Path, config=None) -> list:
+    """
+    The pipeline's configured table extractor (TABLE_EXTRACTOR, default Docling). Returns TableData objects.
+
+    Docling reads the conversion cached by ingestion (DOCLING_CACHE_DIR), so this is fast after ingesting.
+    """
+    if config is not None and config.table_extractor == "docling":
+        converter = DoclingConverter(cache_dir=config.docling_cache_dir, table_mode=config.table_structure_mode)
+        return DoclingTableExtractor(converter).extract_tables_from_pdf(pdf_path)
     return TableExtractor().extract_tables_from_pdf(pdf_path)
 
 
@@ -84,18 +101,86 @@ def rows_from_markdown(chunk_text: str) -> list[list[str]]:
     return [[norm(cell) for cell in row.strip().strip("|").split("|")] for row in rows]
 
 
-def stored_pieces(config, filename: str) -> dict[int, list[dict]]:
+def stored_chunks(config, filename: str) -> list[dict]:
+    """Every stored table chunk of the document: text, metadata and parsed rows."""
     store = ChromaVectorStore(config.chroma_persist_directory, config.chroma_collection_name)
     store.initialize_collection()
     data = store.collection.get(
         where={"$and": [{"source_filename": {"$eq": filename}}, {"chunk_type": {"$eq": "table"}}]},
         include=["documents", "metadatas"],
     )
+    return [{"text": doc, "meta": meta, "rows": rows_from_markdown(doc)}
+            for doc, meta in zip(data["documents"], data["metadatas"])]
+
+
+def stored_pieces(chunks: list[dict]) -> dict[int, list[dict]]:
+    """
+    Stored tables per page. The parts of a split table (same table_id) are
+    joined back into one piece: the first part's rows, then every later
+    part's rows without the repeated header rows.
+    """
+    tables: dict[tuple, list[dict]] = {}
+    for c in chunks:
+        meta = c["meta"]
+        key = (int(meta["page_number"]), meta.get("table_id") or f"seq{meta['chunk_sequence']}")
+        tables.setdefault(key, []).append(c)
     by_page: dict[int, list[dict]] = {}
-    for doc, meta in zip(data["documents"], data["metadatas"]):
-        by_page.setdefault(int(meta["page_number"]), []).append(
-            {"rows": rows_from_markdown(doc), "section": meta.get("section_path", "")})
+    for (page, _), parts in sorted(tables.items()):
+        parts.sort(key=lambda c: c["meta"].get("table_part", 1))
+        header = common_prefix([p["rows"] for p in parts]) if len(parts) > 1 else 0
+        rows = parts[0]["rows"] + [row for p in parts[1:] for row in p["rows"][header:]]
+        by_page.setdefault(page, []).append({"rows": rows, "section": parts[0]["meta"].get("section_path", "")})
     return by_page
+
+
+def common_prefix(row_lists: list[list[list[str]]]) -> int:
+    """Number of leading rows every list shares (the repeated header rows of split parts)."""
+    n = 0
+    while all(len(rows) > n for rows in row_lists) and all(rows[n] == row_lists[0][n] for rows in row_lists):
+        n += 1
+    return n
+
+
+def splitting_metrics(chunks: list[dict], extracted: list) -> dict:
+    """
+    Checks on every split table of the document, against the extractor's own table:
+
+        header_repeated  every piece starts with exactly the table's header rows
+        no_row_cut       the pieces' body rows, joined, equal the table's body rows
+                         (each row whole, in order, none lost or duplicated)
+    """
+    by_id = {f"p{t.page + 1}_t{t.page_position}": t for t in extracted if TextChunker.is_meaningful_table(t)}
+    split: dict[str, list[dict]] = {}
+    for c in chunks:
+        if c["meta"].get("table_parts", 1) > 1:
+            split.setdefault(c["meta"]["table_id"], []).append(c)
+    header_ok, rows_ok, failures = 0, 0, []
+    for table_id, parts in sorted(split.items()):
+        parts.sort(key=lambda c: c["meta"]["table_part"])
+        table = by_id.get(table_id)
+        if table is None:
+            failures.append(f"{table_id}: no extracted table with this id")
+            continue
+        truth = rows_from_raw(table.raw_data)
+        header, body = truth[:table.header_rows], truth[table.header_rows:]
+        if all(p["rows"][:len(header)] == header for p in parts):
+            header_ok += 1
+        else:
+            failures.append(f"{table_id}: header rows not repeated on every piece")
+        joined = [row for p in parts for row in p["rows"][len(header):]]
+        if joined == body:
+            rows_ok += 1
+        else:
+            failures.append(f"{table_id}: body rows differ from the extracted table")
+    sizes = [len(c["text"]) for c in chunks]
+    return {
+        "table_chunks": len(chunks),
+        "split_tables": len(split),
+        "header_repeated": f"{header_ok}/{len(split)}",
+        "no_row_cut": f"{rows_ok}/{len(split)}",
+        "largest_table_chunk": max(sizes, default=0),
+        "failures": failures,
+    }
 
 
 # --- Scoring ----------------------------------------------------------------
@@ -187,8 +272,9 @@ def run(label: str) -> Path:
     config = load_config()
     page_text = [norm(p.get_text()) for p in pymupdf.open(pdf_path)]
 
-    extracted = extract_pieces(pdf_path)
-    stored = stored_pieces(config, filename)
+    extracted = extract_pieces(pdf_path, config)
+    chunks = stored_chunks(config, filename)
+    stored = stored_pieces(chunks)
 
     results = []
     for table in spec["tables"]:
@@ -209,8 +295,9 @@ def run(label: str) -> Path:
         "label": label,
         "file": filename,
         "created": datetime.now().isoformat(timespec="seconds"),
-        "extractor": "pdfplumber (TableExtractor)",
+        "extractor": extractor_name(config),
         "summary": summarize(results),
+        "splitting": splitting_metrics(chunks, extracted),
         "tables": results,
     }
     out = RESULTS / label / "tables.json"
@@ -262,6 +349,13 @@ def print_report(result: dict) -> None:
             print(f"  {stage:9} found {s['found']}/{s['tables']}  row recall {s['mean_row_recall']:.0%}  "
                   f"cell accuracy {s['mean_cell_accuracy']:.0%}  fragments {s['mean_fragments_when_found']}  "
                   f"header kept {s['header_kept']}")
+    split = result.get("splitting")
+    if split:
+        print(f"\nSplitting (all stored tables): {split['table_chunks']} table chunks, "
+              f"{split['split_tables']} tables split, header repeated {split['header_repeated']}, "
+              f"no row cut {split['no_row_cut']}, largest chunk {split['largest_table_chunk']} chars")
+        for failure in split["failures"]:
+            print(f"  FAIL {failure}")
 
 
 def compare(old_label: str, new_label: str) -> None:
@@ -278,6 +372,11 @@ def compare(old_label: str, new_label: str) -> None:
                   f"row recall {a['mean_row_recall']:.0%}->{b['mean_row_recall']:.0%}  "
                   f"cells {a['mean_cell_accuracy']:.0%}->{b['mean_cell_accuracy']:.0%}  "
                   f"header {a['header_kept']}->{b['header_kept']}")
+    a, b = old.get("splitting"), new.get("splitting")
+    if b:
+        print(f"\nSplitting: {b['split_tables']} tables split, header repeated {b['header_repeated']}, "
+              f"no row cut {b['no_row_cut']}, largest table chunk "
+              f"{a['largest_table_chunk'] if a else '?'} -> {b['largest_table_chunk']} chars")
     print("\nStored stage per table (row recall / cell accuracy):")
     before = {t["id"]: t for t in old["tables"]}
     for t in new["tables"]:
