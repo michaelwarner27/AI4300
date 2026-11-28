@@ -5,7 +5,8 @@ The crops DiagramExtractor already wrote are OCR'd one by one with the OCR
 engine directly (not a Docling page conversion), after cheap filters:
 
     1. size       skip crops below FIGURE_OCR_MIN_SIDE / FIGURE_OCR_MIN_AREA (pixels)
-    2. duplicate  identical crop bytes are OCR'd once per document (logos, template art)
+    2. duplicate  identical crop bytes (logos, template art): only the first
+                  occurrence in a document gets OCR text
 
 Raw results are cached by image hash and settings in
 {DOCLING_CACHE_DIR}/figure_ocr/, shared across documents, so repeated logos and
@@ -101,7 +102,9 @@ def clean_ocr_text(lines: list[tuple[str, float]], caption: str = "", min_confid
     """
     Text worth storing from raw OCR lines.
 
-    Drops, in order: lines below min_confidence; tokens shorter than 2
+    Drops, in order: lines below min_confidence; lines repeating an earlier
+    line (a label printed twice, e.g. "SPRING CENTERS" on both sides of a
+    drawing, would inflate keyword matches); tokens shorter than 2
     characters unless they are digits; tokens with no letters or digits;
     tokens with CJK characters (misreads of shapes: the corpus is English);
     tokens already in the caption (the text-layer words inside the figure,
@@ -109,9 +112,14 @@ def clean_ocr_text(lines: list[tuple[str, float]], caption: str = "", min_confid
     """
     caption_words = {_norm_token(t) for t in caption.split()} - {""}
     kept: list[str] = []
+    seen_lines: set[str] = set()
     for text, confidence in lines:
         if confidence < min_confidence:
             continue
+        line_key = " ".join(_norm_token(t) for t in text.split())
+        if line_key in seen_lines:
+            continue
+        seen_lines.add(line_key)
         for token in text.split():
             core = token.strip(_EDGE_PUNCT)
             if len(core) < 2 and not core.isdigit():
@@ -129,7 +137,7 @@ class FigureOcrStats:
     seen: int = 0  # PDF figure crops considered
     skipped_page_ocr: int = 0  # on pages that already got full-page OCR
     skipped_small: int = 0
-    skipped_duplicate: int = 0  # same bytes as an earlier crop of the document (result reused)
+    skipped_duplicate: int = 0  # same bytes as an earlier crop of the document (no OCR text on the copy)
     ocred: int = 0  # engine calls
     cache_hits: int = 0
     with_text: int = 0  # crops that got OCR text after cleaning
@@ -228,8 +236,13 @@ class FigureOCR:
                     continue
                 digest = hashlib.sha256(path.read_bytes()).hexdigest()
                 if digest in seen_in_doc:
+                    # Template art and logos repeated in a document: the text is
+                    # kept on the first occurrence only. Copies add no page-specific
+                    # information, and identical OCR text on many pages crowds out
+                    # the right chunks in keyword search.
                     stats.skipped_duplicate += 1
-                    lines = self._memo.get(digest)
+                    diagram.ocr_text = ""
+                    continue
                 else:
                     seen_in_doc.add(digest)
                     if digest in self._memo:

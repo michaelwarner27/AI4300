@@ -738,8 +738,9 @@ def test_figure_ocr(ws: Workspace) -> None:
           diagrams[0].ocr_text == "AXLE LABEL", diagrams[0].ocr_text)
     check("crops below the minimum side or area are skipped",
           stats.skipped_small == 2 and diagrams[3].ocr_text == "" and diagrams[4].ocr_text == "")
-    check("identical crop bytes are OCR'd once per document, and the result reused",
-          stats.skipped_duplicate == 1 and diagrams[1].ocr_text == "AXLE LABEL")
+    check("a repeated crop (same bytes) gets OCR text on its first occurrence only, without a second OCR call",
+          stats.skipped_duplicate == 1 and diagrams[0].ocr_text == "AXLE LABEL" and diagrams[1].ocr_text == ""
+          and engine.calls.count((236 * 2, 55 * 2)) == 1)
     check("cleaning drops low-confidence lines, CJK misreads, 1-char and punctuation tokens, caption words",
           diagrams[2].ocr_text == "CENTER 5", diagrams[2].ocr_text)
     check("small crops are upscaled 2x before OCR", (236 * 2, 55 * 2) in engine.calls, str(engine.calls))
@@ -749,7 +750,7 @@ def test_figure_ocr(ws: Workspace) -> None:
           and diagrams[6].ocr_text == "")
     check("standalone image files are not OCR'd", diagrams[7].ocr_text == "" and stats.seen == 7)
     check("stats count crops, OCR calls and crops with text",
-          (stats.seen, stats.ocred, stats.with_text, stats.cache_hits) == (7, 2, 3, 0), stats.summary())
+          (stats.seen, stats.ocred, stats.with_text, stats.cache_hits) == (7, 2, 2, 0), stats.summary())
 
     again = FigureOCR(cache_dir=cache, engine=FakeEngine({}))
     fresh = [DiagramMetadata(page=1, position_index=0, image_path=label, kind="raster")]
@@ -758,6 +759,9 @@ def test_figure_ocr(ws: Workspace) -> None:
           stats2.cache_hits == 1 and stats2.ocred == 0 and fresh[0].ocr_text == "AXLE LABEL")
 
     check("clean_ocr_text keeps digit tokens of any length", clean_ocr_text([("A 5 B7", 0.9)]) == "5 B7")
+    check("clean_ocr_text drops lines repeating an earlier line (labels printed twice)",
+          clean_ocr_text([("DROP", 1.0), ("SPRING CENTERS", 1.0), ("Spring Centers", 0.9), ("HUB FACE", 1.0),
+                          ("HUB FACE", 1.0)]) == "DROP SPRING CENTERS HUB FACE")
     check("clean_ocr_text compares caption words case-insensitively",
           clean_ocr_text([("Made in America", 0.9)], caption="MADE IN") == "America")
 
@@ -1100,6 +1104,29 @@ def test_real_headings(ws: Workspace, show: bool) -> None:
             for h in analysis.headings:
                 print(f"      p{h.page + 1:<3} L{h.level} {'  ' * (h.level - 1)}{h.text}")
 
+    # Figures with no heading path, label, caption or context can still be found
+    # by the text OCR'd from their pixels (Phase 2b), as in the stored chunks.
+    # OCR runs only on those few crops, and only on a crop's first occurrence
+    # in its document (repeated crops get no OCR text in the pipeline either).
+    import hashlib
+    from src.ingestion.figure_ocr import OCR_KINDS, FigureOCR
+    figure_ocr = FigureOCR(cache_dir=ws.root / "real_figure_ocr")
+
+    def findable(d: DiagramMetadata) -> bool:
+        return bool(d.heading_path or d.label or d.caption or d.context or d.ocr_text)
+
+    for _, diagrams in results.values():
+        first_seen: set[str] = set()
+        candidates: list[DiagramMetadata] = []
+        for d in diagrams:
+            digest = hashlib.sha256(Path(d.image_path).read_bytes()).hexdigest()
+            first = digest not in first_seen
+            first_seen.add(digest)
+            if first and d.page > 0 and d.kind in OCR_KINDS and not findable(d):
+                candidates.append(d)
+        if candidates:
+            figure_ocr.process(candidates)
+
     for name, (headings, diagrams) in results.items():
         texts = [h.text for h in headings]
         check(f"{name}: headings found", len(headings) > 0)
@@ -1109,10 +1136,9 @@ def test_real_headings(ws: Workspace, show: bool) -> None:
         check(f"{name}: no NOTE/WARNING/CAUTION callouts as headings",
               not any(t.split()[0].strip("!:").upper() in {"NOTE", "WARNING", "CAUTION", "DANGER"} for t in texts),
               str([t for t in texts if t.split()[0].strip("!:").upper() in {"NOTE", "WARNING", "CAUTION", "DANGER"}]))
-        check(f"{name}: every diagram has a heading path, label, caption or context",
-              all(d.heading_path or d.label or d.caption or d.context for d in diagrams if d.page > 0),
-              str([Path(d.image_path).name for d in diagrams
-                   if d.page > 0 and not (d.heading_path or d.label or d.caption or d.context)][:5]))
+        check(f"{name}: every diagram has a heading path, label, caption, context or OCR text",
+              all(findable(d) for d in diagrams if d.page > 0),
+              str([Path(d.image_path).name for d in diagrams if d.page > 0 and not findable(d)][:5]))
 
     if DOMETIC in results:
         headings, diagrams = results[DOMETIC]
@@ -1290,9 +1316,10 @@ def test_storage_and_change_detection(ws: Workspace, pdf: Path) -> None:
 def test_parser_version(ws: Workspace) -> None:
     section("7b. parser_version (parser changes trigger re-ingestion)")
     check("parser_version depends on the table extractor and mode",
-          parser_version(ws.config) == tools.PARSER_VERSIONS["docling"] + "+ocr-v1-rapidocr+figocr-v1-rapidocr"
+          parser_version(ws.config)
+          == tools.PARSER_VERSIONS["docling"] + f"+ocr-v1-rapidocr+{tools.FIGURE_OCR_PARSER_VERSION}-rapidocr"
           and parser_version(ws.config, table_extractor="pdfplumber")
-          == tools.PARSER_VERSIONS["pdfplumber"] + "+ocr-v1-rapidocr+figocr-v1-rapidocr"
+          == tools.PARSER_VERSIONS["pdfplumber"] + f"+ocr-v1-rapidocr+{tools.FIGURE_OCR_PARSER_VERSION}-rapidocr"
           and parser_version(IngestionConfig(**{**ws.config.__dict__, "table_structure_mode": "fast",
                                                 "enable_ocr": False, "enable_figure_ocr": False}))
           == tools.PARSER_VERSIONS["docling"] + "-fast"
