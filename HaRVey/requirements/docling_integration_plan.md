@@ -4,7 +4,7 @@
 
 HaRVey's ingestion pipeline is a LangGraph pipeline (see `requirements/ingestion.md`): `load_documents → parse_documents → extract_metadata → chunk_text → generate_embeddings → store_vectors`. Parsing currently uses pypdf (fallback text), pdfplumber (tables) and PyMuPDF (diagrams, layout). `src/ingestion/layout.py` holds custom layout analysis (`TextRepair`, `DocumentLayout`, `FontHeadingDetector`, `analyze_document`).
 
-Goal: add [Docling](https://github.com/docling-project/docling) (MIT license) to **(1) improve table extraction** and **(2) add OCR for scanned PDFs**. Keeping tables intact is the top priority.
+Goal: add [Docling](https://github.com/docling-project/docling) (MIT license) to **(1) improve table extraction**, **(2) add OCR for scanned PDFs** and **(2b) read text inside figures**. Keeping tables intact is the top priority.
 
 This is an **addition, not a rewrite**. Keep everything not listed below as-is.
 
@@ -12,11 +12,32 @@ This is an **addition, not a rewrite**. Keep everything not listed below as-is.
 
 - `FontHeadingDetector`, heading levels, column-aware reading order, header/footer removal (tuned to this corpus; Docling's heading levels are weaker)
 - `TextRepair` (shifted-by-29 font decoding). Docling reads the same broken text layer and won't fix it
-- PyMuPDF diagram extraction and captions
+- PyMuPDF diagram extraction and captions. Phase 2b adds an OCR text field next to the caption; it does not change how figures are found or cropped.
 - `chunk_text` / `TextChunker` (section lines, diagram refs, part numbers, text splitting). **One exception:** `TextChunker.chunk_tables` gains table splitting (Phase 1, task 7). Do NOT use Docling's HybridChunker
 - Embedding, Chroma storage, change detection, `manage_documents.py`
 
-Before writing code, read `src/data_models.py` (`TableData`, `ParsedDocument`), `src/ingestion/tools.py` (`TableExtractor`, `PDFParser`), `src/ingestion/nodes.py` and `src/ingestion/layout.py`. Match the existing field names and conventions. Don't guess them.
+Before writing code, read `src/data_models.py` (`TableData`, `ParsedDocument`, `DiagramMetadata`), `src/ingestion/tools.py` (`TableExtractor`, `PDFParser`, `DiagramExtractor`, `TextChunker.diagram_chunk_text`), `src/ingestion/nodes.py` and `src/ingestion/layout.py`. Match the existing field names and conventions. Don't guess them.
+
+## When to run Docling and OCR
+
+Running OCR on every page of every document is slow and unnecessary. Three different needs get three cheap triggers. All signals come from PyMuPDF or pdfplumber, which the pipeline already runs.
+
+| Need | How to detect it | What to run | Phase |
+|---|---|---|---|
+| **Table structure.** Tables are in the text layer but come out broken. | The document has any table candidates: pdfplumber or PyMuPDF `find_tables()` finds at least one on any page. | Docling table structure with OCR **off**, once per document, cached by file hash. No pixel OCR. | 1 |
+| **Scanned pages** | A page has fewer than ~20 non-whitespace characters of text (configurable) **and** has images. | Full-page OCR (Docling `do_ocr=True`) on those pages only | 2 |
+| **Text inside figures.** Labels and logos that exist only as pixels. | Every figure crop `DiagramExtractor` already produces, after size and duplicate filters | OCR each crop with the OCR engine directly, not a page conversion | 2b |
+
+Why these triggers, based on the Dexter catalog (`tests/results/dexter/baseline/README.md`):
+
+- **Tables don't need OCR.** Every page has a real text layer. The table problem is structure: pdfplumber returns one-row fragments, and the junk filter drops them. Docling's table model reads the text layer, so `do_ocr=False` is enough and costs no OCR time.
+- **Page-level image triggers miss figure text.** The rule "OCR large images with no text-layer words over them" flagged 74 of 100 pages but missed pages 7, 15 and 45. Those pages hold all three image-only targets:
+  - The "AXLE LABEL" image pieces on p7 cover about 0.4% of the page each.
+  - The "MADE IN AMERICA" logo on p15 covers about 1.4%.
+  - The p45 diagrams already have text-layer labels over them, so they don't look textless.
+
+  Docling's own bitmap OCR on digital pages probably uses an area threshold (by default about 5% of the page, if I remember right; check it in the pinned version). That would miss these targets too. OCR on figure crops reaches them because the pipeline has already found every figure.
+- **Cost is paid once per document.** Change detection skips unchanged files, and both the Docling conversion and the figure OCR results are cached.
 
 ---
 
@@ -104,6 +125,53 @@ Today a scanned PDF gives no pypdf text and no layout text. `analyze_document` c
 
 ---
 
+## Phase 2b: OCR text inside figures (digital PDFs too)
+
+Phase 2 only helps pages with no text layer. Digital PDFs also carry text that exists only as pixels: callouts on raster diagram pieces, logos, and labels on photos. The Dexter baseline tracks six such labels on pages 7, 15 and 45, including "Arm Length", "Center of Axle", "AXLE LABEL" and "MADE IN AMERICA". It also has three end-to-end cases (DX13–DX15) that fail without them. This phase OCRs the figure crops the pipeline already extracts and adds the text to the diagram chunks.
+
+### Tasks
+
+1. **Config.**
+   - `ENABLE_FIGURE_OCR=true`.
+   - Use the same `OCR_ENGINE` as Phase 2.
+   - `FIGURE_OCR_MIN_SIDE` (px, default 24) and `FIGURE_OCR_MIN_AREA` (px², default 4000).
+   - `FIGURE_OCR_MIN_CONFIDENCE` (default 0.5).
+2. **Where it runs.** After `DiagramExtractor` has written the crops, in `parse_documents` or a small helper called from it, for PDF figures (`kind` = `raster` or `vector_figure`).
+   - Standalone image files (`kind` = `image_file`) may use the same code path. Enable that only if it is cheap and doesn't change their existing chunks otherwise.
+3. **Filters, in this order** (cheap first):
+   - **Size.** Skip crops smaller than the minimum side or area. These defaults were chosen so the small p7 "AXLE LABEL" pieces (about 236×55 px) still pass. Do not raise them without checking the targets below.
+   - **Duplicates.** Hash the crop file's bytes. Logos and template art repeat: Dexter has 647 crops but only 428 unique ones.
+4. **OCR each unique crop once.**
+   - Call the OCR engine directly on the image (e.g. EasyOCR `readtext` / RapidOCR), not a Docling page conversion.
+   - Upscale small crops (e.g. to at least 2× or about 300 DPI equivalent) before OCR. Small labels read poorly at extraction resolution.
+   - **Cache** results by image hash and OCR settings (e.g. `.docling_cache/figure_ocr/{hash}_{engine}.json`). The cache is shared across documents, so repeated logos cost nothing.
+5. **Clean the OCR text before storing it:**
+   - Drop words below the confidence threshold.
+   - Drop tokens shorter than 2 characters, unless they are digits.
+   - Drop tokens with no letters or digits.
+   - Drop words already in the figure's `caption` (the text-layer words inside the figure region), compared case-insensitively, so text-layer labels aren't duplicated.
+6. **Store the text.**
+   - Add `ocr_text: str = ""` to `DiagramMetadata`.
+   - In `TextChunker.diagram_chunk_text`, add a line `Text in figure (OCR): …` after the existing `Text in figure:` line, only when `ocr_text` is non-empty. Keep the existing caption line unchanged.
+   - Set `text_source` (from Phase 2) on these chunks to `"pdf+ocr"` when OCR text was added.
+7. **Version and cost.**
+   - Bump `parser_version` (e.g. `docling-tables-v1+figocr-v1`) so documents re-ingest automatically.
+   - Log per document: crops seen, skipped as small, skipped as duplicate, OCR'd, cache hits, crops that got OCR text, and total OCR seconds.
+8. **Errors.** An OCR failure for one crop logs a warning and leaves `ocr_text` empty. It never fails the document.
+
+### Acceptance criteria
+
+- **Text chunks are untouched.** Text chunks of digital PDFs are identical to before. Only diagram chunks change, and only by gaining the `Text in figure (OCR):` line.
+- **The baseline's image-only targets are found.** On the Dexter catalog:
+  - The image-only probes in `tests/dexter-ground-truth/probes.yaml` turn from `pass` (expected missing) to `xpass` in `python tests/dexter_snapshot.py --label ocr-1`. The goal is most of the six. Report any that stay missing and say why (crop filtered out, OCR misread, or the text is in a figure the extractor never cropped).
+  - Confirm the crops holding "Arm Length" (p45), "AXLE LABEL" (p7) and "MADE IN AMERICA" (p15) pass the size and duplicate filters.
+  - DX13–DX15 should move from XFAIL toward XPASS in `python tests/test_queries.py --only DX --repeat 3`.
+- **No regressions.** The probes that must stay present still pass. Ordinary DX cases and the rest of `tests/test_queries.py` don't get worse, and OCR noise in diagram chunks doesn't push correct text chunks out of the results.
+- **Cost is reported.** Report figure OCR time for the Dexter catalog and for the full corpus in the final summary. A second ingestion of the same documents must be served from the cache.
+- **Unit checks** in `tests/verify_ingestion.py`, using a fake OCR engine so no model download is needed: the size filter, duplicate skipping, cleaning rules, and the new chunk line.
+
+---
+
 ## Phase 3: Out of scope for now
 
 Do not implement. Later, compare Docling's picture detection and heading detection against the current PyMuPDF/`FontHeadingDetector` output, and switch only where Docling clearly wins.
@@ -111,5 +179,5 @@ Do not implement. Later, compare Docling's picture detection and heading detecti
 ## General
 
 - Follow existing conventions: synchronous code, full type hints, skip-and-continue error handling (Docling failures for a document fall back to the pdfplumber/pypdf path, are logged and added to `state.errors`, and don't stop the pipeline), high-level logging only.
-- Update the ingestion doc: architecture diagram, `parse_documents` section, configuration block (`TABLE_EXTRACTOR`, `ENABLE_OCR`, `OCR_ENGINE`, cache dir, `parser_version`), the Files table, and a troubleshooting note that the first run downloads Docling model weights.
+- Update the ingestion doc: architecture diagram, `parse_documents` section, configuration block (`TABLE_EXTRACTOR`, `TABLE_CHUNK_SIZE`, `ENABLE_OCR`, `OCR_ENGINE`, `ENABLE_FIGURE_OCR`, `FIGURE_OCR_MIN_SIDE`, `FIGURE_OCR_MIN_AREA`, `FIGURE_OCR_MIN_CONFIDENCE`, cache dir, `parser_version`), the Files table, and a troubleshooting note that the first run downloads Docling model weights.
 - Note for the user: switching extractors requires a re-ingest. After step 6 of Phase 1, this happens automatically through `parser_version`.
