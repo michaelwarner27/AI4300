@@ -73,6 +73,10 @@ def load_documents(state: IngestionState) -> dict[str, Any]:
         # Recursively search all subdirectories for PDFs, images and videos
         base_path = Path(state.config.document_input_dir)
         pdf_files = sorted(p for p in base_path.rglob("*") if p.is_file() and media_kind(p) is not None)
+        if state.only_files is not None:
+            # One batch of a batched run (src/ingestion/batching.py): only its files
+            wanted = set(state.only_files)
+            pdf_files = [p for p in pdf_files if p.relative_to(base_path).as_posix() in wanted]
 
         if not pdf_files:
             raise ValueError(f"No PDF, image or video files found in {state.config.document_input_dir}")

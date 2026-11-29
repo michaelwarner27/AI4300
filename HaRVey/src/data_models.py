@@ -188,6 +188,8 @@ class IngestionState:
     
     # Configuration flags
     show_progress_bar: bool = True
+    # Batched ingestion: load only these files (paths relative to document_input_dir); None = all
+    only_files: list[str] | None = None
 
 
 @dataclass

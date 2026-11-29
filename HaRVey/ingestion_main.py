@@ -46,6 +46,48 @@ def print_summary(state: IngestionState) -> None:
     print("=" * 60)
 
 
+def print_batched_summary(summary) -> None:
+    """Print the summary of a batched run (src/ingestion/batching.py)."""
+    counts = summary.counts
+    print("\n" + "=" * 60)
+    print("INGESTION PIPELINE SUMMARY (batched)")
+    print("=" * 60)
+    print(f"Status: {summary.status}")
+    print(f"Documents Skipped (unchanged): {summary.documents_skipped_duplicate}")
+    print(f"Documents Loaded: {counts['documents_loaded']}")
+    print(f"Documents Parsed: {counts['documents_parsed']}")
+    print(f"Chunks Created: {counts['chunks_created']}")
+    print(f"Embeddings Generated: {counts['embeddings_generated']}")
+    print(f"Vectors Stored: {counts['vectors_stored']}")
+
+    if summary.batches:
+        print("\nBatches:")
+        for number, batch in enumerate(summary.batches, start=1):
+            state = "ok" if batch.ok else f"FAILED (exit {batch.exit_code})"
+            peak = (batch.result or {}).get("peak_rss_mb", 0.0)
+            stored = (batch.result or {}).get("vectors_stored", 0)
+            print(f"  {number:3}. {len(batch.files):3} docs {batch.pages:5} pages  {batch.seconds / 60:6.1f} min  "
+                  f"peak {peak:6.0f} MB  {stored:5} chunks  {state}")
+        print(f"  Largest peak memory: {summary.peak_rss_mb:.0f} MB")
+    if summary.retried_singly:
+        print(f"Retried one per process: {len(summary.retried_singly)} documents; failed alone: "
+              f"{len(summary.failed_files)}")
+
+    if summary.errors:
+        print(f"\nErrors ({len(summary.errors)}):")
+        for error in summary.errors:
+            print(f"  - {error}")
+    else:
+        print("\nNo errors encountered")
+
+    if summary.step_seconds:
+        print("\nStep times (summed over batches):")
+        for name, seconds in summary.step_seconds.items():
+            print(f"  {name:22} {seconds / 60:6.1f} min  ({seconds:.0f}s)")
+    print(f"  {'wall clock':22} {summary.seconds / 60:6.1f} min  ({summary.seconds:.0f}s)")
+    print("=" * 60)
+
+
 def main() -> None:
     """
     Main entry point for the ingestion pipeline.
@@ -73,7 +115,18 @@ def main() -> None:
             status="initialized",
         )
         logger.info("Initial pipeline state created")
-        
+
+        if config.ingest_batch_pages > 0:
+            # Page-budget batches, each in a fresh process (bounded memory, progress saved per batch)
+            from src.ingestion.batching import run_batched
+            summary = run_batched(config)
+            print_batched_summary(summary)
+            logger.info("Pipeline execution complete")
+            if summary.failed_files:
+                # Stored batches are kept; non-zero exit so scripts don't treat the run as complete
+                raise SystemExit(1)
+            return
+
         # Create and compile graph
         logger.info("Creating LangGraph pipeline")
         graph = create_ingestion_graph(config)

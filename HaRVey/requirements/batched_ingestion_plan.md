@@ -1,5 +1,12 @@
 # Task: Batched ingestion (bounded memory)
 
+**Status: implemented** (`src/ingestion/batching.py`, documented in `requirements/ingestion.md`, "Batched ingestion").
+
+**Verified:**
+
+- `tests/verify_ingestion.py` section 7d: 13 checks, including a simulated crash.
+- A real batched run of Dexter and Dometic with `INGEST_BATCH_PAGES=50` (2 batches) stored chunks identical to the single-pass run (1,121 of 1,121). Peak memory was 1,034 MB for the 100-page batch, against 5.9 GB at the out-of-memory kill.
+
 ## Why
 
 The first whole-corpus run with Docling (2026-11-28) was killed by the out-of-memory killer after 70 minutes, at document 45 of 65. WSL had 7 GB of RAM and 2 GB of swap, and the ingestion process had grown to 5.9 GB. The database was unharmed (nothing is stored until the last step), but every uncached step had to be redone.

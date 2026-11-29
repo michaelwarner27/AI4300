@@ -56,6 +56,9 @@ class IngestionConfig:
     figure_ocr_min_confidence: float = 0.5  # OCR lines below this are dropped
     figure_ocr_max_repeat_pages: int = 3  # images repeated on more pages keep OCR text on the first only
 
+    # Batched ingestion: page budget per batch, each batch in a fresh process; 0 = single pass
+    ingest_batch_pages: int = 150
+
     # Change detection configuration
     enable_change_detection: bool = True
     change_detection_log_level: str = "critical"
@@ -128,6 +131,7 @@ def load_config(env_file: str | None = None) -> IngestionConfig:
         "OCR_ENGINE": ("OCR_ENGINE", "rapidocr"),
         "OCR_MIN_TEXT_CHARS": ("OCR_MIN_TEXT_CHARS", "20"),
         "OCR_ON_TEXTREPAIR_FAILURE": ("OCR_ON_TEXTREPAIR_FAILURE", "false"),
+        "INGEST_BATCH_PAGES": ("INGEST_BATCH_PAGES", "150"),
         "ENABLE_FIGURE_OCR": ("ENABLE_FIGURE_OCR", "true"),
         "FIGURE_OCR_MIN_SIDE": ("FIGURE_OCR_MIN_SIDE", "24"),
         "FIGURE_OCR_MIN_AREA": ("FIGURE_OCR_MIN_AREA", "4000"),
@@ -172,6 +176,9 @@ def load_config(env_file: str | None = None) -> IngestionConfig:
     config_values["DOCLING_DOCUMENT_TIMEOUT"] = float(config_values["DOCLING_DOCUMENT_TIMEOUT"])
     config_values["ENABLE_OCR"] = config_values["ENABLE_OCR"].lower() == "true"
     config_values["OCR_ON_TEXTREPAIR_FAILURE"] = config_values["OCR_ON_TEXTREPAIR_FAILURE"].lower() == "true"
+    config_values["INGEST_BATCH_PAGES"] = int(config_values["INGEST_BATCH_PAGES"])
+    if config_values["INGEST_BATCH_PAGES"] < 0:
+        raise ValueError("INGEST_BATCH_PAGES must be 0 (single pass) or a positive page budget")
     config_values["ENABLE_FIGURE_OCR"] = config_values["ENABLE_FIGURE_OCR"].lower() == "true"
     config_values["FIGURE_OCR_MIN_SIDE"] = int(config_values["FIGURE_OCR_MIN_SIDE"])
     config_values["FIGURE_OCR_MIN_AREA"] = int(config_values["FIGURE_OCR_MIN_AREA"])
@@ -220,6 +227,7 @@ def load_config(env_file: str | None = None) -> IngestionConfig:
         ocr_engine=config_values["OCR_ENGINE"],
         ocr_min_text_chars=config_values["OCR_MIN_TEXT_CHARS"],
         ocr_on_textrepair_failure=config_values["OCR_ON_TEXTREPAIR_FAILURE"],
+        ingest_batch_pages=config_values["INGEST_BATCH_PAGES"],
         enable_figure_ocr=config_values["ENABLE_FIGURE_OCR"],
         figure_ocr_min_side=config_values["FIGURE_OCR_MIN_SIDE"],
         figure_ocr_min_area=config_values["FIGURE_OCR_MIN_AREA"],

@@ -303,7 +303,7 @@ def test_config() -> None:
         "CHANGE_DETECTION_LOG_LEVEL", "SHOW_PROGRESS_BAR", "CHUNK_SIZE", "CHUNK_OVERLAP",
         "CHROMA_PERSIST_DIRECTORY", "CHROMA_COLLECTION_NAME", "DOCUMENT_INPUT_DIR",
         "LLM_BASE_URL", "LLM_MODEL", "LLM_API_KEY", "TABLE_MIN_CONFIDENCE",
-        "TABLE_EXTRACTOR", "TABLE_STRUCTURE_MODE", "TABLE_CHUNK_SIZE", "DOCLING_CACHE_DIR",
+        "TABLE_EXTRACTOR", "TABLE_STRUCTURE_MODE", "TABLE_CHUNK_SIZE", "DOCLING_CACHE_DIR", "INGEST_BATCH_PAGES",
     ]
     saved = {k: os.environ.pop(k, None) for k in managed}
     tmp = Path(tempfile.mkdtemp())
@@ -319,6 +319,7 @@ def test_config() -> None:
         check("table settings default to Docling, accurate mode, table chunks of 2500",
               cfg.table_extractor == "docling" and cfg.table_structure_mode == "accurate"
               and cfg.effective_table_chunk_size == 2500 and cfg.docling_cache_dir == "./.docling_cache")
+        check("batched ingestion is on by default (INGEST_BATCH_PAGES=150)", cfg.ingest_batch_pages == 150)
         zero = IngestionConfig(embedding_base_url="x", embedding_model="m", embedding_api_key="k", table_chunk_size=0)
         check("TABLE_CHUNK_SIZE=0 falls back to CHUNK_SIZE", zero.effective_table_chunk_size == zero.chunk_size)
 
@@ -1405,6 +1406,107 @@ def test_table_parts_query() -> None:
           [r.metadata.chunk_sequence for r in appended] == [21, 22])
 
 
+def fake_batch_worker(config: IngestionConfig, files: list[str]) -> dict:
+    """
+    Batch worker for the batching tests: the real nodes, but fake embeddings
+    (no embedding server). Runs in the batch's own process. If the environment
+    variable HARVEY_TEST_CRASH_FILE names one of the batch's files, the process
+    dies hard, like an out-of-memory kill.
+    """
+    crash = os.environ.get("HARVEY_TEST_CRASH_FILE")
+    if crash and crash in files:
+        os._exit(137)
+    state = IngestionState(config=config, show_progress_bar=False, only_files=list(files))
+    for fn in (nodes.load_documents, nodes.parse_documents, nodes.extract_metadata, nodes.chunk_text):
+        for k, v in fn(state).items():
+            setattr(state, k, v)
+    for chunk in state.chunks:
+        chunk.embedding = list(FAKE_VECTOR)
+    for k, v in nodes.store_vectors(state).items():
+        setattr(state, k, v)
+    counts = {name: int(getattr(state, name, 0) or 0) for name in (
+        "documents_loaded", "documents_parsed", "chunks_created", "embeddings_generated",
+        "vectors_stored", "tables_extracted", "diagrams_found")}
+    counts["embeddings_generated"] = len(state.chunks)
+    return {**counts, "errors": list(state.errors), "step_seconds": {"fake_pipeline": 0.0}}
+
+
+def test_batching(ws: Workspace) -> None:
+    section("7d. Batched ingestion (page-budget batches, one process each)")
+    from src.ingestion.batching import plan_batches, run_batched
+
+    docs = [("a.pdf", 40), ("b.pdf", 30), ("c.pdf", 100), ("big.pdf", 400), ("photo.jpg", 1), ("d.pdf", 20)]
+    check("batches fill up to the page budget, in order, without splitting a document",
+          plan_batches(docs, 150) == [["a.pdf", "b.pdf"], ["c.pdf"], ["big.pdf"], ["photo.jpg", "d.pdf"]],
+          str(plan_batches(docs, 150)))
+    check("a document over the budget gets a batch of its own", ["big.pdf"] in plan_batches(docs, 150))
+    check("budget 0 means a single batch", plan_batches(docs, 0) == [[name for name, _ in docs]])
+    check("documents without a page count count as 1 page",
+          plan_batches([("x.mp4", 0), ("y.png", 0)], 2) == [["x.mp4", "y.png"]])
+    check("no documents means no batches", plan_batches([], 150) == [])
+
+    root = ws.root / "batched"
+    shutil.rmtree(root, ignore_errors=True)
+    batch_docs = root / "docs"
+    batch_docs.mkdir(parents=True)
+    for name in ("a", "b", "c"):
+        build_fixture_pdf(batch_docs / f"{name}.pdf", extra_text=f"Revision {name.upper()}.")
+
+    def cfg(db: str, budget: int) -> IngestionConfig:
+        return IngestionConfig(**{**ws.config.__dict__, "document_input_dir": str(batch_docs),
+                                  "chroma_persist_directory": str(root / db), "ingest_batch_pages": budget,
+                                  "table_extractor": "pdfplumber", "enable_ocr": False,
+                                  "enable_figure_ocr": False, "enable_change_detection": True})
+
+    def stored(db: str) -> dict[tuple[str, int], tuple[str, dict]]:
+        store = ChromaVectorStore(str(root / db), ws.config.chroma_collection_name)
+        store.initialize_collection()
+        data = store.collection.get(include=["documents", "metadatas"])
+        return {(m["source_filename"], m["chunk_sequence"]): (d, {k: v for k, v in m.items() if k != "ingested_at"})
+                for d, m in zip(data["documents"], data["metadatas"])}
+
+    # --- a batched run: 2-page fixtures, budget 4 -> [a, b], [c]
+    summary = run_batched(cfg("chroma_batched", 4), worker=fake_batch_worker)
+    check("3 documents of 2 pages with budget 4 run as 2 batches, all succeeding",
+          [b.files for b in summary.batches] == [["a.pdf", "b.pdf"], ["c.pdf"]] and all(b.ok for b in summary.batches),
+          str([(b.files, b.exit_code) for b in summary.batches]))
+    batched = stored("chroma_batched")
+    check("every document is stored, and the summary adds up the batches",
+          {f for f, _ in batched} == {"a.pdf", "b.pdf", "c.pdf"}
+          and summary.counts["vectors_stored"] == len(batched) == summary.counts["chunks_created"]
+          and summary.counts["documents_loaded"] == 3, str(summary.counts))
+    check("each batch reports its peak memory", all((b.result or {}).get("peak_rss_mb", 0) > 0 for b in summary.batches))
+
+    # --- the same documents in a single pass give the same chunks
+    fake_batch_worker(cfg("chroma_single", 0), ["a.pdf", "b.pdf", "c.pdf"])
+    single = stored("chroma_single")
+    check("batched chunks equal single-pass chunks (content and metadata, apart from ingested_at)",
+          batched == single, f"{len(batched)} vs {len(single)} chunks")
+
+    # --- change detection: nothing to do the second time
+    again = run_batched(cfg("chroma_batched", 4), worker=fake_batch_worker)
+    check("a second batched run skips every unchanged document without starting a batch",
+          again.batches == [] and again.documents_skipped_duplicate == 3, str(again.batches))
+
+    # --- a batch process dies: its documents are retried one per process
+    os.environ["HARVEY_TEST_CRASH_FILE"] = "b.pdf"
+    try:
+        crashed = run_batched(cfg("chroma_crash", 4), worker=fake_batch_worker)
+    finally:
+        os.environ.pop("HARVEY_TEST_CRASH_FILE", None)
+    after_crash = {f for f, _ in stored("chroma_crash")}
+    check("a dead batch is retried one document per process; the others are stored",
+          crashed.retried_singly == ["a.pdf", "b.pdf"] and after_crash == {"a.pdf", "c.pdf"}, str(after_crash))
+    check("the document that fails alone is reported and skipped (non-zero exit status)",
+          crashed.failed_files == ["b.pdf"] and crashed.status == "pipeline_complete_with_failures"
+          and any(e.get("stage") == "batch" and e.get("file") == "b.pdf" for e in crashed.errors),
+          str(crashed.errors))
+    retry = run_batched(cfg("chroma_crash", 4), worker=fake_batch_worker)
+    check("the next run ingests only the skipped document",
+          retry.counts["documents_loaded"] == 1 and {f for f, _ in stored("chroma_crash")} == {"a.pdf", "b.pdf", "c.pdf"},
+          str(retry.counts))
+
+
 def test_document_management(ws: Workspace) -> None:
     section("8. Document management (list / delete by ID or filename)")
     import manage_documents as cli
@@ -1697,6 +1799,7 @@ def main() -> int:
         test_storage_and_change_detection(ws, pdf)
         test_parser_version(ws)
         test_table_parts_query()
+        test_batching(ws)
         test_document_management(ws)
         test_nested_folders(pdf)
         test_media_files(pdf)

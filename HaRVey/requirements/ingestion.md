@@ -471,6 +471,9 @@ TABLE_CHUNK_SIZE=2500                     # Max chars per table chunk (0 = CHUNK
 DOCLING_CACHE_DIR=./.docling_cache        # Cached Docling conversions (by file hash + settings)
 DOCLING_DOCUMENT_TIMEOUT=600              # Seconds per Docling conversion (0 = no limit)
 
+# Batched ingestion
+INGEST_BATCH_PAGES=150                    # Pages per batch, each batch in a fresh process (0 = single pass)
+
 # OCR (scanned pages only)
 ENABLE_OCR=true                           # OCR pages with images and (almost) no text layer
 OCR_ENGINE=rapidocr                       # rapidocr (bundled models), easyocr or tesseract
@@ -525,9 +528,33 @@ source .venv/bin/activate
 python ingestion_main.py
 ```
 
+### Batched ingestion (default)
+
+`src/ingestion/batching.py`, `INGEST_BATCH_PAGES=150`. A single process that holds every document, the Docling and OCR models and every chunk embedding until the end can run out of memory. On the 7 GB WSL machine, the first whole-corpus run with Docling was killed at document 45 of 65 with 5.9 GB in use, and nothing was stored. `ingestion_main.py` therefore runs batches:
+
+```
+run_batched(config)
+  1. load_documents in this process: discovery + change detection only (hashes, page counts)
+  2. plan_batches: up to INGEST_BATCH_PAGES pages per batch, in path order; a larger
+     document gets a batch of its own; documents are never split
+  3. each batch, one at a time, in a fresh process (multiprocessing "spawn"):
+       the normal graph (load -> parse -> metadata -> chunk -> embed -> store),
+       restricted to the batch's files through IngestionState.only_files
+  4. a batch process that dies (e.g. exit -9, out of memory): its documents run
+     again, one per process; a document that still fails alone is reported
+     (stage "batch") and skipped, and the next run retries it
+```
+
+- **Memory:** everything the batch loaded (models, Docling page data, chunks, embeddings) is released when its process ends. Each batch reports its peak memory (`ru_maxrss`), and the summary shows the largest, so the budget can be tuned.
+- **Progress is saved per batch:** each batch ends with `store_vectors`, which is still all-or-nothing per document. A crash loses at most the current batch, and a re-run continues through change detection.
+- **Same results:** the batch process runs the unchanged pipeline, so the stored chunks equal those of a single pass. The caches (Docling JSON, figure OCR) are files, shared by all batch processes.
+- **Summary:** per batch, the documents, pages, minutes, peak memory, chunks stored and status, followed by the step times summed over batches and the wall-clock time. The exit status is 1 if a document failed alone.
+- **Cost:** each batch process starts Python again, about 5–10 s, plus model loading when a Docling conversion or OCR is not cached.
+- **Single pass:** `INGEST_BATCH_PAGES=0` gives the previous single-process run (all 6 nodes in one process).
+
 **Expected Output**:
 - Configuration loads successfully
-- All 6 nodes execute in sequence with progress bars
+- Batched (default): one log block per batch, then the batched summary. Single pass: all 6 nodes execute in sequence with progress bars
 - Summary displays statistics:
   - Documents loaded (and number skipped as unchanged)
   - Documents parsed
@@ -616,6 +643,7 @@ def validate_chunks(state: IngestionState) -> dict[str, Any]:
 | `src/data_models.py` | Data structures (Document, TextChunk, IngestionState, TableData, DiagramMetadata) |
 | `src/ingestion/nodes.py` | 9 node function implementations (6 pipeline + 3 document management) |
 | `src/ingestion/tools.py` | Tool classes (PDFLoader, PDFParser, DocumentHasher, TableExtractor, DoclingConverter, DoclingTableExtractor, DiagramExtractor, TextChunker, EmbeddingService, ChromaVectorStore), plus `media_kind` / `folder_path` / `parser_version` / `markdown_table` and the `IMAGE_EXTS` / `VIDEO_EXTS` file types |
+| `src/ingestion/batching.py` | Batched ingestion: `plan_batches`, `run_batched` (one process per page-budget batch, retry documents singly) |
 | `src/ingestion/figure_ocr.py` | Figure-crop OCR: filters, engine adapters, cache, `clean_ocr_text` |
 | `src/ingestion/ocr.py` | OCR path for scanned pages: `detect_ocr_pages`, `sections_from_docling`, `merge_sections` |
 | `tests/fixtures/scanned_manual.pdf` | Scanned-only test PDF (built by `tests/fixtures/make_scanned_fixture.py`) |
@@ -834,6 +862,11 @@ This is the recommended approach for most document updates.
 - On CPU, ACCURATE mode takes several seconds per page (about 7 s on the Dexter catalog). Each document is converted once. Later runs read `.docling_cache/`, and change detection skips unchanged documents
 - For a faster first pass, set `TABLE_STRUCTURE_MODE=fast`. This changes `parser_version`, so switching back re-ingests
 - Documents Docling fails on fall back to pdfplumber, with an entry in `state.errors`. They are retried on the next run
+
+**Ingestion killed (exit code 137, "Killed", or `oom-killer` in `dmesg`)**
+- The process ran out of memory. A single Docling conversion can use about 3.6 GB
+- With batched ingestion (default), only the current batch is lost: the batch's documents are retried one per process, and stored batches are kept. If even single documents die, free memory (close other programs), give WSL more memory (`memory=` in `%UserProfile%\.wslconfig`, then `wsl --shutdown`), or lower `INGEST_BATCH_PAGES`
+- `INGEST_BATCH_PAGES=0` (single pass) holds the whole corpus in one process and is the most likely to be killed
 
 **Many documents re-ingest at once**
 - Expected after a `parser_version` change: switching `TABLE_EXTRACTOR` or `TABLE_STRUCTURE_MODE`, a version bump, or the first run after `parser_version` was added. To re-ingest only some top-level documents first, symlink them into an empty folder and run `DOCUMENT_INPUT_DIR=<folder> python ingestion_main.py`. Stored names are paths relative to the input folder, so they stay the same
