@@ -1,0 +1,433 @@
+{
+  "label": "full-1",
+  "file": "Dexter Trailer Catalog V1-24 p1-100.pdf",
+  "created": "2026-11-28T20:29:16",
+  "extractor": "Docling (DoclingTableExtractor)",
+  "summary": {
+    "all": {
+      "extracted": {
+        "found": 9,
+        "tables": 11,
+        "mean_row_recall": 0.773,
+        "mean_cell_accuracy": 0.811,
+        "mean_fragments_when_found": 1.0,
+        "header_kept": "8/9"
+      },
+      "filtered": {
+        "found": 9,
+        "tables": 11,
+        "mean_row_recall": 0.773,
+        "mean_cell_accuracy": 0.811,
+        "mean_fragments_when_found": 1.0,
+        "header_kept": "8/9"
+      },
+      "stored": {
+        "found": 9,
+        "tables": 11,
+        "mean_row_recall": 0.773,
+        "mean_cell_accuracy": 0.811,
+        "mean_fragments_when_found": 1.0,
+        "header_kept": "8/9"
+      }
+    },
+    "verified": {
+      "extracted": {
+        "found": 9,
+        "tables": 11,
+        "mean_row_recall": 0.773,
+        "mean_cell_accuracy": 0.811,
+        "mean_fragments_when_found": 1.0,
+        "header_kept": "8/9"
+      },
+      "filtered": {
+        "found": 9,
+        "tables": 11,
+        "mean_row_recall": 0.773,
+        "mean_cell_accuracy": 0.811,
+        "mean_fragments_when_found": 1.0,
+        "header_kept": "8/9"
+      },
+      "stored": {
+        "found": 9,
+        "tables": 11,
+        "mean_row_recall": 0.773,
+        "mean_cell_accuracy": 0.811,
+        "mean_fragments_when_found": 1.0,
+        "header_kept": "8/9"
+      }
+    }
+  },
+  "splitting": {
+    "table_chunks": 139,
+    "split_tables": 0,
+    "header_repeated": "0/0",
+    "no_row_cut": "0/0",
+    "largest_table_chunk": 1429,
+    "failures": []
+  },
+  "tables": [
+    {
+      "id": "p12-hub-face-equations",
+      "page": 12,
+      "verified": true,
+      "rows": 17,
+      "stages": {
+        "extracted": {
+          "found": true,
+          "fragments": 1,
+          "row_recall": 1.0,
+          "cell_accuracy": 1.0,
+          "header_kept": true,
+          "pieces_on_page": 1
+        },
+        "filtered": {
+          "found": true,
+          "fragments": 1,
+          "row_recall": 1.0,
+          "cell_accuracy": 1.0,
+          "header_kept": true,
+          "pieces_on_page": 1
+        },
+        "stored": {
+          "found": true,
+          "fragments": 1,
+          "row_recall": 1.0,
+          "cell_accuracy": 1.0,
+          "header_kept": true,
+          "pieces_on_page": 1,
+          "section_ok": true
+        }
+      }
+    },
+    {
+      "id": "p14-d35-overhang",
+      "page": 14,
+      "verified": true,
+      "rows": 11,
+      "stages": {
+        "extracted": {
+          "found": true,
+          "fragments": 1,
+          "row_recall": 1.0,
+          "cell_accuracy": 1.0,
+          "header_kept": true,
+          "pieces_on_page": 1
+        },
+        "filtered": {
+          "found": true,
+          "fragments": 1,
+          "row_recall": 1.0,
+          "cell_accuracy": 1.0,
+          "header_kept": true,
+          "pieces_on_page": 1
+        },
+        "stored": {
+          "found": true,
+          "fragments": 1,
+          "row_recall": 1.0,
+          "cell_accuracy": 1.0,
+          "header_kept": true,
+          "pieces_on_page": 1,
+          "section_ok": false
+        }
+      }
+    },
+    {
+      "id": "p15-boxed-brake-assemblies",
+      "page": 15,
+      "verified": true,
+      "rows": 4,
+      "stages": {
+        "extracted": {
+          "found": true,
+          "fragments": 1,
+          "row_recall": 1.0,
+          "cell_accuracy": 1.0,
+          "header_kept": null,
+          "pieces_on_page": 5
+        },
+        "filtered": {
+          "found": true,
+          "fragments": 1,
+          "row_recall": 1.0,
+          "cell_accuracy": 1.0,
+          "header_kept": null,
+          "pieces_on_page": 5
+        },
+        "stored": {
+          "found": true,
+          "fragments": 1,
+          "row_recall": 1.0,
+          "cell_accuracy": 1.0,
+          "header_kept": null,
+          "pieces_on_page": 5,
+          "section_ok": false
+        }
+      }
+    },
+    {
+      "id": "p15-hubs",
+      "page": 15,
+      "verified": true,
+      "rows": 5,
+      "stages": {
+        "extracted": {
+          "found": false,
+          "fragments": 0,
+          "row_recall": 0.0,
+          "cell_accuracy": 0.0,
+          "header_kept": null,
+          "pieces_on_page": 5
+        },
+        "filtered": {
+          "found": false,
+          "fragments": 0,
+          "row_recall": 0.0,
+          "cell_accuracy": 0.0,
+          "header_kept": null,
+          "pieces_on_page": 5
+        },
+        "stored": {
+          "found": false,
+          "fragments": 0,
+          "row_recall": 0.0,
+          "cell_accuracy": 0.0,
+          "header_kept": null,
+          "pieces_on_page": 5,
+          "section_ok": false
+        }
+      }
+    },
+    {
+      "id": "p32-hanger-kits",
+      "page": 32,
+      "verified": true,
+      "rows": 7,
+      "stages": {
+        "extracted": {
+          "found": true,
+          "fragments": 1,
+          "row_recall": 1.0,
+          "cell_accuracy": 1.0,
+          "header_kept": true,
+          "pieces_on_page": 2
+        },
+        "filtered": {
+          "found": true,
+          "fragments": 1,
+          "row_recall": 1.0,
+          "cell_accuracy": 1.0,
+          "header_kept": true,
+          "pieces_on_page": 2
+        },
+        "stored": {
+          "found": true,
+          "fragments": 1,
+          "row_recall": 1.0,
+          "cell_accuracy": 1.0,
+          "header_kept": true,
+          "pieces_on_page": 2,
+          "section_ok": true
+        }
+      }
+    },
+    {
+      "id": "p45-full-load",
+      "page": 45,
+      "verified": true,
+      "rows": 4,
+      "stages": {
+        "extracted": {
+          "found": true,
+          "fragments": 1,
+          "row_recall": 1.0,
+          "cell_accuracy": 1.0,
+          "header_kept": true,
+          "pieces_on_page": 3
+        },
+        "filtered": {
+          "found": true,
+          "fragments": 1,
+          "row_recall": 1.0,
+          "cell_accuracy": 1.0,
+          "header_kept": true,
+          "pieces_on_page": 3
+        },
+        "stored": {
+          "found": true,
+          "fragments": 1,
+          "row_recall": 1.0,
+          "cell_accuracy": 1.0,
+          "header_kept": true,
+          "pieces_on_page": 3,
+          "section_ok": false
+        }
+      }
+    },
+    {
+      "id": "p45-mounting-bracket",
+      "page": 45,
+      "verified": true,
+      "rows": 8,
+      "stages": {
+        "extracted": {
+          "found": true,
+          "fragments": 1,
+          "row_recall": 1.0,
+          "cell_accuracy": 1.0,
+          "header_kept": true,
+          "pieces_on_page": 3
+        },
+        "filtered": {
+          "found": true,
+          "fragments": 1,
+          "row_recall": 1.0,
+          "cell_accuracy": 1.0,
+          "header_kept": true,
+          "pieces_on_page": 3
+        },
+        "stored": {
+          "found": true,
+          "fragments": 1,
+          "row_recall": 1.0,
+          "cell_accuracy": 1.0,
+          "header_kept": true,
+          "pieces_on_page": 3,
+          "section_ok": false
+        }
+      }
+    },
+    {
+      "id": "p45-articulation",
+      "page": 45,
+      "verified": true,
+      "rows": 14,
+      "stages": {
+        "extracted": {
+          "found": true,
+          "fragments": 1,
+          "row_recall": 0.5,
+          "cell_accuracy": 0.917,
+          "header_kept": true,
+          "pieces_on_page": 3
+        },
+        "filtered": {
+          "found": true,
+          "fragments": 1,
+          "row_recall": 0.5,
+          "cell_accuracy": 0.917,
+          "header_kept": true,
+          "pieces_on_page": 3
+        },
+        "stored": {
+          "found": true,
+          "fragments": 1,
+          "row_recall": 0.5,
+          "cell_accuracy": 0.917,
+          "header_kept": true,
+          "pieces_on_page": 3,
+          "section_ok": false
+        }
+      }
+    },
+    {
+      "id": "p59-full-load",
+      "page": 59,
+      "verified": true,
+      "rows": 5,
+      "stages": {
+        "extracted": {
+          "found": true,
+          "fragments": 1,
+          "row_recall": 1.0,
+          "cell_accuracy": 1.0,
+          "header_kept": true,
+          "pieces_on_page": 3
+        },
+        "filtered": {
+          "found": true,
+          "fragments": 1,
+          "row_recall": 1.0,
+          "cell_accuracy": 1.0,
+          "header_kept": true,
+          "pieces_on_page": 3
+        },
+        "stored": {
+          "found": true,
+          "fragments": 1,
+          "row_recall": 1.0,
+          "cell_accuracy": 1.0,
+          "header_kept": true,
+          "pieces_on_page": 3,
+          "section_ok": false
+        }
+      }
+    },
+    {
+      "id": "p96-brake-springs-adjusters",
+      "page": 96,
+      "verified": true,
+      "rows": 5,
+      "stages": {
+        "extracted": {
+          "found": false,
+          "fragments": 0,
+          "row_recall": 0.0,
+          "cell_accuracy": 0.0,
+          "header_kept": false,
+          "pieces_on_page": 1
+        },
+        "filtered": {
+          "found": false,
+          "fragments": 0,
+          "row_recall": 0.0,
+          "cell_accuracy": 0.0,
+          "header_kept": false,
+          "pieces_on_page": 1
+        },
+        "stored": {
+          "found": false,
+          "fragments": 0,
+          "row_recall": 0.0,
+          "cell_accuracy": 0.0,
+          "header_kept": false,
+          "pieces_on_page": 1,
+          "section_ok": true
+        }
+      }
+    },
+    {
+      "id": "p100-rt35-overhang",
+      "page": 100,
+      "verified": true,
+      "rows": 6,
+      "stages": {
+        "extracted": {
+          "found": true,
+          "fragments": 1,
+          "row_recall": 1.0,
+          "cell_accuracy": 1.0,
+          "header_kept": true,
+          "pieces_on_page": 1
+        },
+        "filtered": {
+          "found": true,
+          "fragments": 1,
+          "row_recall": 1.0,
+          "cell_accuracy": 1.0,
+          "header_kept": true,
+          "pieces_on_page": 1
+        },
+        "stored": {
+          "found": true,
+          "fragments": 1,
+          "row_recall": 1.0,
+          "cell_accuracy": 1.0,
+          "header_kept": true,
+          "pieces_on_page": 1,
+          "section_ok": true
+        }
+      }
+    }
+  ]
+}

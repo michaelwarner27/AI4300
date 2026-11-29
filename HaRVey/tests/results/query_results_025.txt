@@ -1,0 +1,329 @@
+================================================================================
+QUERY TEST RESULTS
+================================================================================
+Generated: 2026-11-28 20:45:09
+Model: Gemma-4-26B-A4B   Embeddings: Qwen3-Embedding-8B   Repeat: 3
+================================================================================
+
+FAIL   C04    0/3  Clarify - which water heater to winterize
+              x3 kind is clarify
+FAIL   C10    0/3  Clarify - user doesn't know, so never ask twice
+              x3 says '1[\\s-]*(3/4|¾)|1\\.75'
+
+Runs passed: 0/6
+Failed checks by stage: decision 3, answer 3
+
+
+================================================================================
+C04: Clarify - which water heater to winterize
+================================================================================
+
+--- Run 1: FAIL
+
+Turn 1: How do I winterize my water heater?
+Kind: answer   Status: response_generated   Extra searches: 0
+  [FAIL] (decision) kind is clarify -- got answer
+
+Because the provided documents contain different instructions for different water heater models, please specify which model you have. The manuals include instructions for:
+
+* **Suburban Water Heaters** (Airxcel/Airxcel Suburban Mfg/205621_WATER HEATER STM, RC, 07-18-2019.pdf)
+* **Dometic LP Models** (Dometic/Guides/Water Heaters/LP Models IOM.pdf)
+* **Dometic Service Manual 2020 Models** (Dometic/Guides/Water Heaters/Service Manual 2020.pdf)
+
+---
+
+Sources:
+- Airxcel/Airxcel Suburban Mfg/205621_WATER HEATER STM, RC, 07-18-2019.pdf (page 23, OF OPERATION & TROUBLESHOOTING CHART > GENERAL WATER HEATER INFORMATION > WINTERIZING): If your water heater plumbing system is equipped with a bypass kit, use it to close off the water heater, drain the water heater completely and leave the water heater closed off (out of the system)…
+- Dometic/Guides/Water Heaters/LP Models IOM.pdf (page 5, MAINTENANCE AND CARE INSTRUCTIONS > PREVENTATIVE MAINTENANCE > WATER HEATER TANK CARE): Before long term storage freezing weather drain flush water tank if sulfur is present water supply two combine
+
+Diagrams:
+- Dometic/Guides/Water Heaters/LP Models IOM.pdf (page 5, vector_figure, MAINTENANCE AND CARE INSTRUCTIONS > PRESSURE-TEMPERATURE RELIEF VALVE > EXPLOSION > To flush tank with water pressure:): /home/michael24/4300-CS/HaRVey/extracted_diagrams/LP Models IOM-c8a2104e_p4_fig0.png
+
+Turn 2: The Suburban Nautilus on-demand one.
+Rewrite: winterize Suburban Nautilus on-demand water heater
+Kind: answer   Status: response_generated   Extra searches: 2
+  [PASS] (rewrite) rewrite has 'winteri[sz]'
+  [PASS] (rewrite) rewrite has 'nautilus|on[\\s-]*demand'
+  [PASS] (decision) kind is answer
+  [PASS] (answer) cites one of ['205579_NAUTILUS (IW60) ODWH_STM, RB, 04-10-2019.pdf', '205579_NAUTILUS (IW60) ODWH_STM, RC, 08-23-2019.pdf']
+  [PASS] (answer) says 'drain'
+  [PASS] (answer) says 'antifreeze'
+
+To winterize the Suburban Nautilus (IW60) On Demand Water Heater, you must first drain the system to prevent freezing damage.
+
+**Draining Procedure:**
+1. Turn off electrical power to the water heater (using the switch, the On Demand Control Center, or by removing the fuse).
+2. Shut off the gas supply to the water heater.
+3. Turn off the pressure pump on the water system.
+4. Open both the hot and cold water faucets.
+5. Remove the Service Panel to access the system drain valve.
+6. Turn the drain valve knob clockwise to drain.
+7. Follow the RV manufacturer’s instructions for draining the entire water system.
+
+**Winterizing Steps:**
+* Follow the RV manufacturer's instructions for draining the entire water system.
+* Once drained, RV non-toxic antifreeze can be added if recommended by your coach manufacturer.
+
+**Note:** All water must be drained to the outside of the RV. Drain lines must be connected to the system and condensation drains on the water heater, and run to the outside of the RV. Ensure the lines are as short as possible and maintain a drop of 1/4" per foot from the unit. Before re-lighting or turning on electrical power, the system must be refilled with water and all air removed from the lines.
+
+Steps:
+Draining:
+1. Turn off electrical power to water heater either using the switch, the On Demand Control Center or by removing the fuse. (Airxcel/Airxcel Suburban Mfg/205579_NAUTILUS (IW60) ODWH_STM, RB, 04-10-2019.pdf, p.7, INTRODUCTION > NAUTILUS (IW60) ON DEMAND WATER HEATER DIMENSIONS > DRAINING AND STORAGE INSTRUCTIONS)
+2. Shut off gas supply to water heater. (Airxcel/Airxcel Suburban Mfg/205579_NAUTILUS (IW60) ODWH_STM, RB, 04-10-2019.pdf, p.7, INTRODUCTION > NAUTILUS (IW60) ON DEMAND WATER HEATER DIMENSIONS > DRAINING AND STORAGE INSTRUCTIONS)
+3. Turn off pressure pump on water system. (Airxcel/Airxcel Suburban Mfg/205579_NAUTILUS (IW60) ODWH_STM, RB, 04-10-2019.pdf, p.7, INTRODUCTION > NAUTILUS (IW60) ON DEMAND WATER HEATER DIMENSIONS > DRAINING AND STORAGE INSTRUCTIONS)
+4. Open both hot and cold water faucets. (Airxcel/Airxcel Suburban Mfg/205579_NAUTILUS (IW60) ODWH_STM, RB, 04-10-2019.pdf, p.7, INTRODUCTION > NAUTILUS (IW60) ON DEMAND WATER HEATER DIMENSIONS > DRAINING AND STORAGE INSTRUCTIONS)
+5. Remove Service Panel to access system drain valve. (Airxcel/Airxcel Suburban Mfg/205579_NAUTILUS (IW60) ODWH_STM, RB, 04-10-2019.pdf, p.7, INTRODUCTION > NAUTILUS (IW60) ON DEMAND WATER HEATER DIMENSIONS > DRAINING AND STORAGE INSTRUCTIONS)
+6. Turn drain valve knob clockwise to drain. (Airxcel/Airxcel Suburban Mfg/205579_NAUTILUS (IW60) ODWH_STM, RB, 04-10-2019.pdf, p.7, INTRODUCTION > NAUTILUS (IW60) ON DEMAND WATER HEATER DIMENSIONS > DRAINING AND STORAGE INSTRUCTIONS)
+7. Follow RV manufacturer’s instructions for draining entire water system. (Airxcel/Airxcel Suburban Mfg/205579_NAUTILUS (IW60) ODWH_STM, RB, 04-10-2019.pdf, p.7, INTRODUCTION > NAUTILUS (IW60) ON DEMAND WATER HEATER DIMENSIONS > DRAINING AND STORAGE INSTRUCTIONS)
+
+Winterizing:
+1. Follow RV manufacturer's instructions for draining entire water system. (Airxcel/Airxcel Suburban Mfg/205579_NAUTILUS (IW60) ODWH_STM, RB, 04-10-2019.pdf, p.7, INTRODUCTION > NAUTILUS (IW60) ON DEMAND WATER HEATER DIMENSIONS > WINTERIZING)
+2. Add RV NON-TOXIC antifreeze if recommended by your coach manufacturer. (Airxcel/Airxcel Suburban Mfg/205579_NAUTILUS (IW60) ODWH_STM, RB, 04-10-2019.pdf, p.7, INTRODUCTION > NAUTILUS (IW60) ON DEMAND WATER HEATER DIMENSIONS > WINTERIZING)
+
+---
+
+Sources:
+- Airxcel/Airxcel Suburban Mfg/205579_NAUTILUS (IW60) ODWH_STM, RB, 04-10-2019.pdf (page 7, INTRODUCTION > NAUTILUS (IW60) ON DEMAND WATER HEATER DIMENSIONS > DRAINING AND STORAGE INSTRUCTIONS): If RV is to be stored during winter months, the water heater system must be drained to prevent damage from freezing.
+- Airxcel/Airxcel Suburban Mfg/205579_NAUTILUS (IW60) ODWH_STM, RB, 04-10-2019.pdf (page 7, INTRODUCTION > NAUTILUS (IW60) ON DEMAND WATER HEATER DIMENSIONS > WINTERIZING): Once drained, RV NON-TOXIC antifreeze can be added if recommended by your coach manufacturer.
+
+Diagrams:
+- Airxcel/Airxcel Suburban Mfg/205579_NAUTILUS (IW60) ODWH_STM, RB, 04-10-2019.pdf (page 7, vector_figure, INTRODUCTION > NAUTILUS (IW60) ON DEMAND WATER HEATER DIMENSIONS > PRESSURE RELIEF VALVE): /home/michael24/4300-CS/HaRVey/extracted_diagrams/205579_NAUTILUS (IW60) ODWH_STM, RB, 04-10-2019-f12bd300_p6_fig0.png
+- Airxcel/Airxcel Suburban Mfg/205579_NAUTILUS (IW60) ODWH_STM, RB, 04-10-2019.pdf (page 7, vector_figure, INTRODUCTION > NAUTILUS (IW60) ON DEMAND WATER HEATER DIMENSIONS > PRESSURE RELIEF VALVE): /home/michael24/4300-CS/HaRVey/extracted_diagrams/205579_NAUTILUS (IW60) ODWH_STM, RB, 04-10-2019-f12bd300_p6_fig1.png
+
+--- Run 2: FAIL
+
+Turn 1: How do I winterize my water heater?
+Kind: answer   Status: response_generated   Extra searches: 0
+  [FAIL] (decision) kind is clarify -- got answer
+
+Because the provided documents contain instructions for different types of water heaters, please specify which model you are using. The instructions differ depending on whether you have a standard unit, an on-demand model, or a unit with a bypass kit.
+
+The following models/options are mentioned in the manuals:
+*   **Suburban Water Heater** (Standard or On-Demand)
+*   **Dometic/Atwood Water Heater** (Standard or On-Demand)
+*   **Water heater with a bypass kit** (specifically mentioned for Suburban models)
+
+Turn 2: The Suburban Nautilus on-demand one.
+Rewrite: How to winterize Suburban Nautilus on-demand water heater
+Kind: answer   Status: response_generated   Extra searches: 1
+  [PASS] (rewrite) rewrite has 'winteri[sz]'
+  [PASS] (rewrite) rewrite has 'nautilus|on[\\s-]*demand'
+  [PASS] (decision) kind is answer
+  [PASS] (answer) cites one of ['205579_NAUTILUS (IW60) ODWH_STM, RB, 04-10-2019.pdf', '205579_NAUTILUS (IW60) ODWH_STM, RC, 08-23-2019.pdf']
+  [PASS] (answer) says 'drain'
+  [PASS] (answer) says 'antifreeze'
+
+To winterize the Suburban Nautilus (IW60) On Demand Water Heater, follow these steps:
+
+1.  Follow the RV manufacturer's instructions for draining the entire water system.
+2.  Once the system is drained, you may add RV non-toxic antifreeze if recommended by your coach manufacturer.
+
+Ask me for the full steps of any stage.
+
+Steps:
+WINTERIZING:
+1. Follow RV manufacturer's instructions for draining entire water system. (Airxcel/Airxcel Suburban Mfg/205579_NAUTILUS (IW60) ODWH_STM, RB, 04-10-2019.pdf, p.7, INTRODUCTION > NAUTILUS (IW60) ON DEMAND WATER HEATER DIMENSIONS > WINTERIZING)
+2. Once drained, RV NON-TOXIC antifreeze can be added if recommended by your coach manufacturer. (Airxcel/Airxcel Suburban Mfg/205579_NAUTILUS (IW60) ODWH_STM, RB, 04-10-2019.pdf, p.7, INTRODUCTION > NAUTILUS (IW60) ON DEMAND WATER HEATER DIMENSIONS > WINTERIZING)
+
+---
+
+Sources:
+- Airxcel/Airxcel Suburban Mfg/205579_NAUTILUS (IW60) ODWH_STM, RB, 04-10-2019.pdf (page 7, INTRODUCTION > NAUTILUS (IW60) ON DEMAND WATER HEATER DIMENSIONS > WINTERIZING): Once drained, RV NON-TOXIC antifreeze can be added if recommended by your coach manufacturer.
+
+Diagrams:
+- Airxcel/Airxcel Suburban Mfg/205579_NAUTILUS (IW60) ODWH_STM, RB, 04-10-2019.pdf (page 7, vector_figure, INTRODUCTION > NAUTILUS (IW60) ON DEMAND WATER HEATER DIMENSIONS > PRESSURE RELIEF VALVE): /home/michael24/4300-CS/HaRVey/extracted_diagrams/205579_NAUTILUS (IW60) ODWH_STM, RB, 04-10-2019-f12bd300_p6_fig0.png
+- Airxcel/Airxcel Suburban Mfg/205579_NAUTILUS (IW60) ODWH_STM, RB, 04-10-2019.pdf (page 7, vector_figure, INTRODUCTION > NAUTILUS (IW60) ON DEMAND WATER HEATER DIMENSIONS > PRESSURE RELIEF VALVE): /home/michael24/4300-CS/HaRVey/extracted_diagrams/205579_NAUTILUS (IW60) ODWH_STM, RB, 04-10-2019-f12bd300_p6_fig1.png
+
+--- Run 3: FAIL
+
+Turn 1: How do I winterize my water heater?
+Kind: answer   Status: response_generated   Extra searches: 0
+  [FAIL] (decision) kind is clarify -- got answer
+
+Because multiple manuals are provided with different instructions, please specify which water heater model you have. 
+
+The available documents provide different procedures for:
+* **Suburban Water Heaters** (Airxcel/Suburban Mfg manuals)
+* **Dometic/Atwood Water Heaters** (Dometic/Guides manuals)
+
+If you are using a Suburban model, winterizing involves draining the unit to prevent freezing damage. If your system has a bypass kit, you should use it to close off the heater and drain it completely. If you intend to use antifreeze, you must remove the anode rod and replace it with a 3/4" drain plug to prevent corrosion.
+
+If you are using an Atwood/Dometic model, you must drain the tank to prevent damage from freezing weather.
+
+Steps:
+Suburban Winterizing:
+1. Turn off electrical power to water heater either at the switch from the electrical element or a breaker. (Airxcel/Airxcel Suburban Mfg/205621_WATER HEATER STM, RC, 07-18-2019.pdf, p.23, OF OPERATION & TROUBLESHOOTING CHART > GENERAL WATER HEATER INFORMATION > DRAINING AND STORAGE INSTRUCTIONS)
+2. Shut off gas supply to water heater. (Airxcel/Airxcel Suburban Mfg/205621_WATER HEATER STM, RC, 07-18-2019.pdf, p.23)
+3. Turn off pressure pump on water system. (Airxcel/Airxcel Suburban Mfg/205621_WATER HEATER STM, RC, 07-18-2019.pdf, p.23, OF OPERATION & TROUBLESHOOTING CHART > GENERAL WATER HEATER INFORMATION > DRAINING AND STORAGE INSTRUCTIONS)
+4. Open both hot and cold water faucets. (Airxcel/Airxcel Suburban Mfg/205621_WATER HEATER STM, RC, 07-18-2019.pdf, p.23, OF OPERATION & TROUBLESHOOTING CHART > GENERAL WATER HEATER INFORMATION > DRAINING AND STORAGE INSTRUCTIONS)
+5. Remove anode rod from tank. (Airxcel/Airxcel Suburban Mfg/205621_WATER HEATER STM, RC, 07-18-2019.pdf, p.23, OF OPERATION & TROUBLESHOOTING CHART > GENERAL WATER HEATER INFORMATION > DRAINING AND STORAGE INSTRUCTIONS)
+6. Follow RV manufacturer’s instructions for draining entire water system. (Airxcel/Airxcel Suburban Mfg/205621_WATER HEATER STM, RC, 07-18-2019.pdf, p.23, OF OPERATION & TROUBLESHOOTING CHART > GENERAL WATER HEATER INFORMATION > DRAINING AND STORAGE INSTRUCTIONS)
+7. If plumbing system is not equipped with a bypass kit and you intend to winterize by adding antifreeze, remove the anode rod and replace it with a 3/4” drain plug. (Airxcel/Airxcel Suburban Mfg/205621_WATER HEATER STM, RC, 07-18-2019.pdf, p.23, OF OPERATION & TROUBLESHOOTING CHART > GENERAL WATER HEATER INFORMATION > WINTERIZING)
+
+---
+
+Sources:
+- Airxcel/Airxcel Suburban Mfg/205621_WATER HEATER STM, RC, 07-18-2019.pdf (page 23, OF OPERATION & TROUBLESHOOTING CHART > GENERAL WATER HEATER INFORMATION > DRAINING AND STORAGE INSTRUCTIONS): If RV is to be stored during winter months, the water heater must be drained to prevent damage from freezing.
+- Airxcel/Airxcel Suburban Mfg/205621_WATER HEATER STM, RC, 07-18-2019.pdf (page 23, OF OPERATION & TROUBLESHOOTING CHART > GENERAL WATER HEATER INFORMATION > WINTERIZING): If your water heater plumbing system is equipped with a bypass kit, use it to close off the water heater, drain the water heater completely and leave the water heater closed off (out of the system)…
+- Dometic/Guides/Water Heaters/LP Models IOM.pdf (page 5, MAINTENANCE AND CARE INSTRUCTIONS > PREVENTATIVE MAINTENANCE > WATER HEATER TANK CARE): Before galvanic action of cladding material releases hydrogen long term storage freezing weather drain flush water tank if sulfur is present
+
+Diagrams:
+- Dometic/Guides/Water Heaters/LP Models IOM.pdf (page 5, vector_figure, MAINTENANCE AND CARE INSTRUCTIONS > PRESSURE-TEMPERATURE RELIEF VALVE > EXPLOSION > To flush tank with water pressure:): /home/michael24/4300-CS/HaRVey/extracted_diagrams/LP Models IOM-c8a2104e_p4_fig0.png
+
+Turn 2: The Suburban Nautilus on-demand one.
+Rewrite: winterizing Suburban Nautilus on-demand water heater
+Kind: answer   Status: response_generated   Extra searches: 2
+  [PASS] (rewrite) rewrite has 'winteri[sz]'
+  [PASS] (rewrite) rewrite has 'nautilus|on[\\s-]*demand'
+  [PASS] (decision) kind is answer
+  [PASS] (answer) cites one of ['205579_NAUTILUS (IW60) ODWH_STM, RB, 04-10-2019.pdf', '205579_NAUTILUS (IW60) ODWH_STM, RC, 08-23-2019.pdf']
+  [PASS] (answer) says 'drain'
+  [PASS] (answer) says 'antifreeze'
+
+To winterize the Suburban Nautilus (IW60) On Demand Water Heater, you must drain the system to prevent damage from freezing.
+
+**Steps to winterize:**
+1. Turn off electrical power to the water heater using the switch, the On Demand Control Center, or by removing the fuse.
+2. Shut off the gas supply to the water heater.
+3. Turn off the pressure pump on the water system.
+4. Open both the hot and cold water faucets.
+5. Remove the Service Panel to access the system drain valve.
+6. Turn the drain valve knob clockwise to drain.
+7. Follow the RV manufacturer's instructions for draining the entire water system.
+8. Once drained, RV NON-TOXIC antifreeze can be added if recommended by your coach manufacturer.
+
+**Warning:** The system must be refilled with water and all air removed from the lines before the unit will re-light. Ensure all water is drained to the outside of the RV; drain lines should be as short as possible and maintain a drop of 1/4" per foot from the unit.
+
+If you need the full details for any specific stage, please ask.
+
+Steps:
+Draining the system:
+1. Turn off electrical power to water heater either using the switch, the On Demand Control Center or by removing the fuse. (Airxcel/Airxcel Suburban Mfg/205579_NAUTILUS (IW60) ODWH_STM, RB, 04-10-2019.pdf, p.7, INTRODUCTION > NAUTILUS (IW60) ON DEMAND WATER HEATER DIMENSIONS > DRAINING AND STORAGE INSTRUCTIONS)
+2. Shut off gas supply to water heater. (Airxcel/Airxcel Suburban Mfg/205579_NAUTILUS (IW60) ODWH_STM, RB, 04-10-2019.pdf, p.7, INTRODUCTION > NAUTILUS (IW60) ON DEMAND WATER HEATER DIMENSIONS > DRAINING AND STORAGE INSTRUCTIONS)
+3. Turn off pressure pump on water system. (Airxcel/Airxcel Suburban Mfg/205579_NAUTILUS (IW60) ODWH_STM, RB, 04-10-2019.pdf, p.7, INTRODUCTION > NAUTILUS (IW60) ON DEMAND WATER HEATER DIMENSIONS > DRAINING AND STORAGE INSTRUCTIONS)
+4. Open both hot and cold water faucets. (Airxcel/Airxcel Suburban Mfg/205579_NAUTILUS (IW60) ODWH_STM, RB, 04-10-2019.pdf, p.7, INTRODUCTION > NAUTILUS (IW60) ON DEMAND WATER HEATER DIMENSIONS > DRAINING AND STORAGE INSTRUCTIONS)
+5. Remove Service Panel to access system drain valve. (Airxcel/Airxcel Suburban Mfg/205579_NAUTILUS (IW60) ODWH_STM, RB, 04-10-2019.pdf, p.7, INTRODUCTION > NAUTILUS (IW60) ON DEMAND WATER HEATER DIMENSIONS > DRAINING AND STORAGE INSTRUCTIONS)
+6. Turn drain valve knob clockwise to drain. (Airxcel/Airxcel Suburban Mfg/205579_NAUTILUS (IW60) ODWH_STM, RB, 04-10-2019.pdf, p.7, INTRODUCTION > NAUTILUS (IW60) ON DEMAND WATER HEATER DIMENSIONS > DRAINING AND STORAGE INSTRUCTIONS)
+7. Follow RV manufacturer’s instructions for draining entire water system. (Airxcel/Airxcel Suburban Mfg/205579_NAUTILUS (IW60) ODWH_STM, RB, 04-10-2019.pdf, p.7, INTRODUCTION > NAUTILUS (IW60) ON DEMAND WATER HEATER DIMENSIONS > DRAINING AND STORAGE INSTRUCTIONS)
+
+Adding antifreeze:
+1. Add RV NON-TOXIC antifreeze if recommended by your coach manufacturer once the system is drained. (Airxcel/Airxcel Suburban Mfg/205579_NAUTILUS (IW60) ODWH_STM, RB, 04-10-2019.pdf, p.7, INTRODUCTION > NAUTILUS (IW60) ON DEMAND WATER HEATER DIMENSIONS > WINTERIZING)
+
+---
+
+Sources:
+- Airxcel/Airxcel Suburban Mfg/205579_NAUTILUS (IW60) ODWH_STM, RB, 04-10-2019.pdf (page 7, INTRODUCTION > NAUTILUS (IW60) ON DEMAND WATER HEATER DIMENSIONS > DRAINING AND STORAGE INSTRUCTIONS): If RV is to be stored during winter months, the water heater system must be drained to prevent damage from freezing.
+- Airxcel/Airxcel Suburban Mfg/205579_NAUTILUS (IW60) ODWH_STM, RB, 04-10-2019.pdf (page 7, INTRODUCTION > NAUTILUS (IW60) ON DEMAND WATER HEATER DIMENSIONS > WINTERIZING): Once drained, RV NON-TOXIC antifreeze can be added if recommended by your coach manufacturer.
+
+Diagrams:
+- Airxcel/Airxcel Suburban Mfg/205579_NAUTILUS (IW60) ODWH_STM, RB, 04-10-2019.pdf (page 7, vector_figure, INTRODUCTION > NAUTILUS (IW60) ON DEMAND WATER HEATER DIMENSIONS > PRESSURE RELIEF VALVE): /home/michael24/4300-CS/HaRVey/extracted_diagrams/205579_NAUTILUS (IW60) ODWH_STM, RB, 04-10-2019-f12bd300_p6_fig0.png
+- Airxcel/Airxcel Suburban Mfg/205579_NAUTILUS (IW60) ODWH_STM, RB, 04-10-2019.pdf (page 7, vector_figure, INTRODUCTION > NAUTILUS (IW60) ON DEMAND WATER HEATER DIMENSIONS > PRESSURE RELIEF VALVE): /home/michael24/4300-CS/HaRVey/extracted_diagrams/205579_NAUTILUS (IW60) ODWH_STM, RB, 04-10-2019-f12bd300_p6_fig1.png
+
+================================================================================
+C10: Clarify - user doesn't know, so never ask twice
+================================================================================
+
+--- Run 1: FAIL
+
+Turn 1: I'm not sure which one I have.
+Rewrite: maximum roof thickness for Blizzard air conditioner installation
+Kind: answer   Status: response_generated   Extra searches: 0
+  [PASS] (rewrite) rewrite has 'blizzard'
+  [PASS] (rewrite) rewrite has 'roof|ducted'
+  [PASS] (decision) kind is answer
+  [PASS] (answer) says '\\b5\\b'
+  [FAIL] (answer) says '1[\\s-]*(3/4|¾)|1\\.75' -- not in the reply
+
+Since you are unsure which model you have, here are the roof thickness requirements for both Blizzard models:
+
+**Blizzard H5403XX Ducted**
+*   **2.0″ to 3-3/4″:** Remove the perforated tab from the divider plate.
+*   **3-3/4″ to 5-1/2″:** Do not remove any tabs from the divider plate.
+
+**Blizzard H5403XX Non-Ducted**
+*   **3.25″ to 3.75″:** Cut 5 rows.
+*   **3.75″ to 4.25″:** Cut 4 rows.
+*   **4.25″ to 4.75″:** Cut 3 rows.
+*   **4.75″ to 5.25″:** Cut 2 rows.
+*   **5.25″ to 5.75″:** Cut 1 row.
+*   **5.75″ to 6.25″:** Cut 0 rows.
+*   **Greater than 6.25″:** This requires a Duct Divider Kit (3315575.000) and Bolt Kit (3100895.014).
+
+**How to tell them apart:**
+You can distinguish the models by checking if your unit is used with an **Air Distribution Box (ADB)** (Non-Ducted) or a **Return Air Grille (RAG)** (Ducted).
+
+---
+
+Sources:
+- Dometic/Guides/Air Conditioning/Blizzard/Blizzard Installation H5403XX Ducted.pdf (page 11, INSTALLATION INSTRUCTIONS > H. Installing Unit): If distance is 2.0″ - 3-3/4″, remove perforated tab from divider plate.
+- Dometic/Guides/Air Conditioning/Blizzard/Blizzard Installation H5403XX Non-Ducted.pdf (page 9, INSTALLATION INSTRUCTIONS > I. Duct Divider Installation): If ceiling thickness is greater than 6.25″, the application will require Duct Divider Kit 3315575.000 and Bolt Kit 3100895.014.
+
+--- Run 2: FAIL
+
+Turn 1: I'm not sure which one I have.
+Rewrite: maximum roof thickness for Blizzard air conditioner installation
+Kind: answer   Status: response_generated   Extra searches: 0
+  [PASS] (rewrite) rewrite has 'blizzard'
+  [PASS] (rewrite) rewrite has 'roof|ducted'
+  [PASS] (decision) kind is answer
+  [PASS] (answer) says '\\b5\\b'
+  [FAIL] (answer) says '1[\\s-]*(3/4|¾)|1\\.75' -- not in the reply
+
+Since you are unsure which model you have, here are the roof thickness requirements for both Blizzard models:
+
+**Blizzard H5403XX Ducted**
+*   **2.0″ to 3-3/4″:** Remove the perforated tab from the divider plate.
+*   **3-3/4″ to 5-1/2″:** Remove no tabs.
+
+**Blizzard H5403XX Non-Ducted**
+*   **3.25″ to 3.75″:** Cut 5 rows.
+*   **3.75″ to 4.25″:** Cut 4 rows.
+*   **4.25″ to 4.75″:** Cut 3 rows.
+*   **4.75″ to 5.25″:** Cut 2 rows.
+*   **5.25″ to 5.75″:** Cut 1 row.
+*   **5.75″ to 6.25″:** Cut 0 rows.
+*   **Greater than 6.25″:** Requires a Duct Divider Kit (3315575.000) and Bolt Kit (3100895.014).
+
+**How to tell them apart:**
+The main difference is how they distribute air. The **Ducted** model uses a return air grille (RAG) and is designed for ductwork, while the **Non-Ducted** model uses an Air Distribution Box (ADB).
+
+---
+
+Sources:
+- Dometic/Guides/Air Conditioning/Blizzard/Blizzard Installation H5403XX Ducted.pdf (page 11, INSTALLATION INSTRUCTIONS > H. Installing Unit): If distance is 2.0″ - 3-3/4″, remove perforated tab from divider plate.
+- Dometic/Guides/Air Conditioning/Blizzard/Blizzard Installation H5403XX Non-Ducted.pdf (page 9, INSTALLATION INSTRUCTIONS > I. Duct Divider Installation): If ceiling thickness is greater than 6.25″, the application will require Duct Divider Kit 3315575.000 and Bolt Kit 3100895.014.
+
+--- Run 3: FAIL
+
+Turn 1: I'm not sure which one I have.
+Rewrite: maximum roof thickness for Blizzard air conditioner installation
+Kind: answer   Status: response_generated   Extra searches: 0
+  [PASS] (rewrite) rewrite has 'blizzard'
+  [PASS] (rewrite) rewrite has 'roof|ducted'
+  [PASS] (decision) kind is answer
+  [PASS] (answer) says '\\b5\\b'
+  [FAIL] (answer) says '1[\\s-]*(3/4|¾)|1\\.75' -- not in the reply
+
+Since you are unsure of your model, here are the roof thickness requirements for both Blizzard versions. You can distinguish them by checking if your unit is designed for a ducted or non-ducted installation.
+
+**Blizzard H5403XX Ducted**
+*   **2.0" to 3-3/4" thickness:** Remove the perforated tab from the divider plate.
+*   **3-3/4" to 5-1/2" thickness:** Do not remove any tabs from the divider plate.
+
+**Blizzard H5403XX Non-Ducted**
+*   **2.00" to 3.75" thickness:** Remove the perforated tab from the Divider Plate.
+*   **3.75" to 5.50" thickness:** Remove no tabs.
+*   **Greater than 6.25" thickness:** This requires a separate Duct Divider Kit (3315575.000) and Bolt Kit (3100895.014).
+
+---
+
+Sources:
+- Dometic/Guides/Air Conditioning/Blizzard/Blizzard Installation H5403XX Ducted.pdf (page 11, INSTALLATION INSTRUCTIONS > H. Installing Unit): If distance is 2.0″ - 3-3/4″, remove perforated tab from divider plate.
+- Dometic/Guides/Air Conditioning/Blizzard/Blizzard Installation H5403XX Non-Ducted.pdf (page 9, INSTALLATION INSTRUCTIONS > I. Duct Divider Installation): If ceiling thickness is greater than 6.25″, the application will require Duct Divider Kit 3315575.000 and Bolt Kit 3100895.014.
+- Penguin-Brisk-Air-Installation-Operating-Manual.pdf (page 10, INSTALLATION INSTRUCTIONS > 6. PLACING THE AIR CONDITIONER ON THE ROOF > B. INSTALLATION OF DIVIDER PLATE): If distance is 2.00\" - 3.75\", remove perforated tab from Divider Plate.
+
+Diagrams:
+- Penguin-Brisk-Air-Installation-Operating-Manual.pdf (page 10, vector_figure, INSTALLATION INSTRUCTIONS > 6. PLACING THE AIR CONDITIONER ON THE ROOF > B. INSTALLATION OF DIVIDER PLATE): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Penguin-Brisk-Air-Installation-Operating-Manual_p9_fig1.png
+- Penguin-Brisk-Air-Installation-Operating-Manual.pdf (page 10, vector_figure, INSTALLATION INSTRUCTIONS > 6. PLACING THE AIR CONDITIONER ON THE ROOF > B. INSTALLATION OF DIVIDER PLATE): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Penguin-Brisk-Air-Installation-Operating-Manual_p9_fig2.png
+- Penguin-Brisk-Air-Installation-Operating-Manual.pdf (page 10, vector_figure, INSTALLATION INSTRUCTIONS > 6. PLACING THE AIR CONDITIONER ON THE ROOF > A. INSTALLATION OF CEILING TEMPLATE): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Penguin-Brisk-Air-Installation-Operating-Manual_p9_fig0.png
+- Penguin-Brisk-Air-Installation-Operating-Manual.pdf (page 10, vector_figure, INSTALLATION INSTRUCTIONS > 6. PLACING THE AIR CONDITIONER ON THE ROOF > A. INSTALLATION OF CEILING TEMPLATE > EVENLY TIGHTEN MOUNTING BOLTS TO A TORQUE OF 40 TO 50 INCH POUNDS): /home/michael24/4300-CS/HaRVey/extracted_diagrams/Penguin-Brisk-Air-Installation-Operating-Manual_p9_fig3.png
